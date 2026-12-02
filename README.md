@@ -1,5 +1,7 @@
 # Our Solar System 🪐
 
+**▶️ [Play it here](https://charliscurleyme.github.io/our-solar-system/)**
+
 A free, kid-friendly interactive solar system that runs in any web browser. No app to install, no adverts, no sign-up.
 
 Built because most solar system apps aren't made for young children. This one has big buttons, friendly planets with faces, simple facts, and things to do.
@@ -19,7 +21,7 @@ Built because most solar system apps aren't made for young children. This one ha
 
 ## Use it
 
-Open `index.html` in a browser, or visit the GitHub Pages link once it's set up.
+Play it at **https://charliscurleyme.github.io/our-solar-system/**, or download `index.html` and open it in any browser.
 
 ## Host it on GitHub Pages
 
