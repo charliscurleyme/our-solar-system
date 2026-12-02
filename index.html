@@ -174,6 +174,13 @@ h1 span{color:#ffd23f}
 #stoast.show{transform:translate(-50%,0) scale(1) rotate(-2deg);opacity:1}
 #stoast svg{width:46px;height:46px;overflow:visible}
 #stoast .ring{border:3px dashed #e2552b;border-radius:50%;padding:3px;display:flex;flex:0 0 auto}
+.setlist{display:grid;gap:8px;margin-top:8px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:16px;padding:10px 12px;box-shadow:0 2px 0 #ece3cf;font-size:17px;font-weight:500}
+.srow .em{font-size:20px}
+.sw{font:inherit;font-weight:600;font-size:15px;min-width:92px;border:0;border-radius:999px;padding:8px 12px;background:#dcd8ea;color:#4b4766;cursor:pointer;flex:0 0 auto}
+.sw.on{background:#2fbf7f;color:#fff}
+.sw:disabled,.srow select:disabled{opacity:.45;cursor:default}
+.srow select{font:inherit;font-size:15px;padding:6px 8px;border-radius:10px;border:2px solid #e3dfef;background:#fff;color:var(--ink);max-width:58%}
 </style>
 </head>
 <body>
@@ -200,9 +207,7 @@ h1 span{color:#ffd23f}
     <div class="controls">
       <button class="btn ic" id="bPause"><span class="em">⏸️</span><span class="lbl"></span></button>
       <button class="btn ic" id="bSpeed"><span class="em">🚶</span><span class="lbl"></span></button>
-      <button class="btn ic" id="bMusic"><span class="em">🎵</span><span class="lbl"></span></button>
-      <button class="btn ic on" id="bSound"><span class="em">🔔</span><span class="lbl"></span></button>
-      <button class="btn ic" id="bTalk"><span class="em">🗣️</span><span class="lbl"></span></button>
+      <button class="btn ic" id="bSet"><span class="em">⚙️</span><span class="lbl"></span></button>
       <button class="btn" id="bLang"><span class="em">🌍</span><span class="lbl"></span></button>
       <button class="btn" id="bPass"><span class="em">🛂</span><span class="lbl"></span></button>
       <button class="btn yellow" id="bQuiz"><span class="em">🎯</span><span class="lbl"></span></button>
@@ -267,6 +272,16 @@ h1 span{color:#ffd23f}
     <div class="mbtns"><button class="btn" id="pReset"></button><button class="btn yellow" id="pClose" data-close></button></div>
   </div>
 </div>
+
+<div class="modal" id="mSet"><div class="modal-box"><h2 id="setTitle"></h2><div class="setlist">
+<div class="srow"><span><span class="em">🎵</span> <span id="lMusic"></span></span><button class="sw" id="swMusic"></button></div>
+<div class="srow"><span><span class="em">🔔</span> <span id="lSfx"></span></span><button class="sw" id="swSfx"></button></div>
+<div class="srow"><span><span class="em">🪐</span> <span id="lPlanet"></span></span><button class="sw" id="swPlanet"></button></div>
+<div class="srow"><span><span class="em">🔊</span> <span id="lRead"></span></span><button class="sw" id="swRead"></button></div>
+<div class="srow"><span><span class="em">🗣️</span> <span id="lTalk"></span></span><button class="sw" id="swTalk"></button></div>
+<div class="srow"><span><span class="em">👤</span> <span id="lVoice"></span></span><select id="selVoice"></select></div>
+<div class="srow"><span><span class="em">🐢</span> <span id="lSpeed"></span></span><select id="selSpeed"></select></div>
+</div><p class="small" id="setNote" style="margin:8px 2px 0"></p><div class="mbtns"><button class="btn yellow" id="setDone" data-close></button></div></div></div>
 
 <div id="stoast" aria-live="polite"></div>
 
@@ -680,6 +695,7 @@ const T={
   q:"Question {i} of {n}",qhint:"Tap it in space or down below 👇",yes:"⭐ Yes! ",got:"✅ You got it! ",thats:"That's {x}!",oops:"Oops, that's {x}. Try again!",glow:"That's {x}. Look for the glowing one! ✨",
   hear:"🔊 Hear it",skip:"⏭️ Skip",stop:"✋ Stop quiz",end1:"🏆 Space champion!",end2:"🎉 Brilliant!",end3:"🚀 Great try!",endT:"You got {s} out of {n} right first time!",endMore:" Explore the planets and have another go.",again:"🎯 Play again",explore:"🔭 Explore",
   passT:"🛂 My Space Passport",passC:"{a} of {b} stamps collected",passH:"Visit a place to get its stamp. Turn on Moons and Dwarf planets to reach them all!",reset:"Start again",sure:"Sure? Tap again",close:"Done",newStamp:"New stamp: {x}!",allDone:"🏆 You've visited everywhere! You're a real space explorer!",visited:"Visited",notYet:"Not yet",
+  settings:"Settings",setT:"⚙️ Settings",sMusic:"Space music",sSfx:"Button and quiz sounds",sPlanet:"Planet sounds",sRead:"\"Read it to me\" buttons",sTalk:"Read everything aloud by itself",sVoice:"Voice",sSpeed:"Talking speed",sDefault:"Device default",slower:"Slower",normalS:"Normal",faster:"Faster",on:"On",off:"Off",
   talkHi:"Okay! Tap a planet and I'll tell you all about it.",
   scaleHTML:`<h2>🤔 Is this the real size?</h2><p>Not quite! Space is so enormous that the real thing would never fit on a screen. We've squished everything closer together and made the small things bigger so you can see them. Here's a way to picture the real thing:</p><ul><li><span class="em">⚽</span><span>Imagine the Sun is the size of a <b>football</b>.</span></li><li><span class="em">🌍</span><span>Earth would be a tiny <b>peppercorn</b>, about <b>24 metres</b> away. That's about two double-decker buses long!</span></li><li><span class="em">🔮</span><span>Jupiter, the biggest planet, would be a <b>marble</b> about <b>120 metres</b> away.</span></li><li><span class="em">🫛</span><span>Neptune would be a <b>pea</b> about <b>700 metres</b> away. That's about a 10-minute walk!</span></li><li><span class="em">🪨</span><span>The asteroid belt isn't really packed tight with rocks. They're so spread out that spacecraft fly straight through!</span></li><li><span class="em">🐌</span><span>The far-away planets really move very slowly. We've sped them up so you can watch them go round.</span></li></ul><div class="mbtns"><button class="btn yellow" data-close>Wow, got it!</button></div>`},
  ga:{title:"Ár <span>gCóras Gréine</span>",pause:"Sos",play:"Seinn",slow:"Mall",normal:"Gnáth",fast:"Tapa",music:"Ceol",sounds:"Fuaimeanna",talk:"Caint",lang:"English",pass:"Pas",quiz:"Tráth na gCeist!",
@@ -695,6 +711,7 @@ const T={
   q:"Ceist {i} as {n}",qhint:"Brúigh air sa spás nó thíos 👇",yes:"⭐ Sea! ",got:"✅ Fuair tú é! ",thats:"Sin {x}!",oops:"Úps, sin {x}. Bain triail eile as!",glow:"Sin {x}. Bí ag faire ar an gceann atá ag lonrú! ✨",
   hear:"🔊 Éist",skip:"⏭️ Scipeáil",stop:"✋ Stop",end1:"🏆 Curadh an spáis!",end2:"🎉 Ar fheabhas!",end3:"🚀 Iarracht mhaith!",endT:"Fuair tú {s} as {n} ceart ar an gcéad iarracht!",endMore:" Déan iniúchadh ar na pláinéid agus bain triail eile as.",again:"🎯 Imir arís",explore:"🔭 Iniúchadh",
   passT:"🛂 Mo Phas Spáis",passC:"{a} as {b} stampa bailithe",passH:"Tabhair cuairt ar áit le stampa a fháil. Cas air Gealaí agus Abhaphláinéid le teacht orthu ar fad!",reset:"Tosaigh arís",sure:"Cinnte? Brúigh arís",close:"Críochnaithe",newStamp:"Stampa nua: {x}!",allDone:"🏆 Thug tú cuairt ar gach áit! Is taiscéalaí spáis ceart thú!",visited:"Cuairt tugtha",notYet:"Fós le déanamh",
+  settings:"Socruithe",setT:"⚙️ Socruithe",sMusic:"Ceol spáis",sSfx:"Fuaimeanna cnaipí agus ceisteanna",sPlanet:"Fuaimeanna na bpláinéad",sRead:"Cnaipí \"Léigh dom é\"",sTalk:"Léigh gach rud os ard leis féin",sVoice:"Guth",sSpeed:"Luas cainte",sDefault:"Réamhshocrú an ghléis",slower:"Níos moille",normalS:"Gnáth",faster:"Níos tapúla",on:"Ar siúl",off:"Múchta",
   talkHi:"Ceart go leor! Brúigh ar phláinéad agus inseoidh mé duit faoi.",
   scaleHTML:`<h2>🤔 An fíormhéid é seo?</h2><p>Ní hea go díreach! Tá an spás chomh hollmhór sin nach luífeadh an rud ceart ar scáileán riamh. Bhrúamar gach rud níos gaire dá chéile agus rinneamar na rudaí beaga níos mó le go bhfeicfeá iad. Seo bealach leis an bhfíor-rud a shamhlú:</p><ul><li><span class="em">⚽</span><span>Samhlaigh go bhfuil an Ghrian chomh mór le <b>liathróid peile</b>.</span></li><li><span class="em">🌍</span><span>Bheadh an Domhan ina <b>ghráinne piobair</b> beag bídeach, thart ar <b>24 méadar</b> uaithi. Sin fad dhá bhus dhá urlár, beagnach!</span></li><li><span class="em">🔮</span><span>Bheadh Iúpatar, an pláinéad is mó, ina <b>mhirlín</b> thart ar <b>120 méadar</b> uaithi.</span></li><li><span class="em">🫛</span><span>Bheadh Neiptiún ina <b>phis</b> thart ar <b>700 méadar</b> uaithi. Sin siúlóid thart ar 10 nóiméad!</span></li><li><span class="em">🪨</span><span>Níl an crios astaróideach pacáilte go dlúth le carraigeacha i ndáiríre. Tá siad chomh scaipthe sin go n-eitlíonn spásárthaí díreach tríd!</span></li><li><span class="em">🐌</span><span>Gluaiseann na pláinéid i bhfad uainn an-mhall i ndáiríre. Bhrostaíomar iad anseo le go bhfeicfeá ag dul timpeall iad.</span></li></ul><div class="mbtns"><button class="btn yellow" data-close>Iontach, tuigim!</button></div>`}
 };
@@ -711,6 +728,9 @@ function info(id){const b=B[id];if(lang!=="ga"||!GA[id])return b;const g=GA[id];
 const stage=$("#stage"),svg=$("#sys"),card=$("#card");
 const speeds=[[.3,"🐢","slow"],[1,"🚶","normal"],[4,"🚀","fast"]];
 let speedI=matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,paused=false,sound=true,talk=false;
+let planetSnd=true,showRead=true,voiceName="",rate=.92;
+try{const z=JSON.parse(localStorage.getItem("ss_set")||"{}");if(typeof z.sound==="boolean")sound=z.sound;if(typeof z.planetSnd==="boolean")planetSnd=z.planetSnd;if(typeof z.showRead==="boolean")showRead=z.showRead;if(typeof z.talk==="boolean")talk=z.talk;if(typeof z.voiceName==="string")voiceName=z.voiceName;if(typeof z.rate==="number")rate=z.rate;}catch(e){}
+function saveSet(){try{localStorage.setItem("ss_set",JSON.stringify({sound,planetSnd,showRead,talk,voiceName,rate}));}catch(e){}}
 let showMoons=false,showDwarfs=true,rocketsOn=true,nightOn=true,lineup=0;
 let cur=null,nodes={},geo={},S=1,sunR=34,orbitIds=[],moonIds=[],rockEls=[],nightEls={};
 const ang={};for(const id in B)ang[id]=Math.random()*Math.PI*2;
@@ -910,7 +930,7 @@ function tone(fr,dur,type,gain){if(!sound)return;try{const a=actx(),t0=a.current
   fr.forEach((q,i)=>{const o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.value=q;const s=t0+i*dur;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(gain||.18,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+dur*1.8);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+dur*2);});}catch(e){}}
 function sweep(f1,f2,dur){if(!sound)return;try{const a=actx(),t0=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.setValueAtTime(f1,t0);o.frequency.exponentialRampToValueAtTime(f2,t0+dur);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.12,t0+.05);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+.05);}catch(e){}}
 let noiseBuf=null;
-function voice(id){if(!sound)return;try{
+function voice(id){if(!planetSnd)return;try{
   const a=actx(),t0=a.currentTime;
   const osc=(type,f0,f1,st,dur,g)=>{const o=a.createOscillator(),gg=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0+st);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t0+st+dur);gg.gain.setValueAtTime(.0001,t0+st);gg.gain.exponentialRampToValueAtTime(g,t0+st+.02);gg.gain.exponentialRampToValueAtTime(.0001,t0+st+dur);o.connect(gg);gg.connect(a.destination);o.start(t0+st);o.stop(t0+st+dur+.05);return o;};
   if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
@@ -957,14 +977,28 @@ function musicStop(){music.on=false;music.timers.forEach(x=>{clearInterval(x);cl
 /* ================= SPEECH ================= */
 const hasSpeech="speechSynthesis" in window;
 function pickVoice(){if(!hasSpeech)return null;const vs=speechSynthesis.getVoices();
+  if(voiceName){const c=vs.find(v=>v.name===voiceName&&v.lang.toLowerCase().indexOf(lang==="ga"?"ga":"en")===0);if(c)return c;}
   if(lang==="ga")return vs.find(v=>v.lang.toLowerCase().indexOf("ga")===0)||null;
   return vs.find(v=>v.lang==="en-GB")||vs.find(v=>v.lang.indexOf("en")===0)||null;}
 function canSpeak(){return hasSpeech&&(lang==="en"||!!pickVoice());}
 if(hasSpeech)try{speechSynthesis.onvoiceschanged=()=>{updTalkBtn();};}catch(e){}
 function speak(txt){if(!canSpeak())return;try{speechSynthesis.cancel();const clean=txt.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,"").replace(/−/g,lang==="ga"?"lúide ":"minus ").replace(/°C/g,lang==="ga"?" céim":" degrees").replace(/½/g,lang==="ga"?" go leith":" and a half").replace(/\.\.\./g,", ").replace(/<[^>]+>/g," ");
-  const u=new SpeechSynthesisUtterance(clean);u.lang=lang==="ga"?"ga-IE":"en-GB";u.rate=.92;u.pitch=1.1;const v=pickVoice();if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+  const u=new SpeechSynthesisUtterance(clean);u.lang=lang==="ga"?"ga-IE":"en-GB";u.rate=rate;u.pitch=1.1;const v=pickVoice();if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
 function hush(){if(hasSpeech)try{speechSynthesis.cancel()}catch(e){}}
-function updTalkBtn(){const b=$("#bTalk");b.style.display=hasSpeech?"":"none";if(talk&&!canSpeak()){talk=false;b.classList.remove("on");}b.style.opacity=canSpeak()?"":".45";}
+function updTalkBtn(){if(talk&&!canSpeak())talk=false;$("#qHear").style.display=showRead&&canSpeak()?"":"none";if($("#mSet").classList.contains("show"))renderSettings();}
+function esc(x){return String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);}
+function swSet(id,on){const b=$(id);b.classList.toggle("on",on);b.textContent=on?t("on"):t("off");b.setAttribute("aria-pressed",on?"true":"false");}
+function renderSettings(){
+  $("#setTitle").textContent=t("setT");
+  [["#lMusic","sMusic"],["#lSfx","sSfx"],["#lPlanet","sPlanet"],["#lRead","sRead"],["#lTalk","sTalk"],["#lVoice","sVoice"],["#lSpeed","sSpeed"]].forEach(([q,k])=>$(q).textContent=t(k));
+  swSet("#swMusic",music.on);swSet("#swSfx",sound);swSet("#swPlanet",planetSnd);swSet("#swRead",showRead&&canSpeak());swSet("#swTalk",talk);
+  const ok=canSpeak();["#swRead","#swTalk","#selVoice","#selSpeed"].forEach(q=>$(q).disabled=!ok);
+  let vs=hasSpeech?speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().indexOf(lang==="ga"?"ga":"en")===0):[];
+  vs.sort((a,b)=>(b.lang==="en-GB")-(a.lang==="en-GB")||a.name.localeCompare(b.name));
+  $("#selVoice").innerHTML=`<option value="">${t("sDefault")}</option>`+vs.map(v=>`<option value="${esc(v.name)}"${v.name===voiceName?" selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+  $("#selSpeed").innerHTML=[[.75,"slower"],[.92,"normalS"],[1.1,"faster"]].map(([r,k])=>`<option value="${r}"${Math.abs(r-rate)<.01?" selected":""}>${t(k)}</option>`).join("");
+  $("#setNote").textContent=hasSpeech&&!ok?t("noVoice"):"";$("#setDone").textContent=t("close");
+}
 
 /* ================= TIP & TOASTS ================= */
 function showTip(txt,ms,clickable){const el=$("#tip");el.textContent=txt;el.classList.remove("gone");el.classList.toggle("click",!!clickable);clearTimeout(tipT);if(ms)tipT=setTimeout(hideTip,ms);}
@@ -986,7 +1020,7 @@ function openCard(id,silent){
   card.style.setProperty("--accent",b.accent);card.style.setProperty("--accentText",b.text);
   const bigR=id==="saturn"?40:id==="haumea"?40:(id==="sun"||id==="uranus")?44:id==="belt"?52:56;
   $("#cardTop").innerHTML=`<button class="iconbtn x" aria-label="✕">✕</button><button class="iconbtn prev" aria-label="‹">‹</button><button class="iconbtn next" aria-label="›">›</button>
-   <svg class="big" viewBox="-110 -75 220 150" aria-hidden="true">${art(id,bigR)}</svg><h2>${b.name}</h2><div class="nick">${b.nick}</div><br>${canSpeak()?`<button class="btn read"><span class="em">🔊</span> ${t("read")}</button>`:""}`;
+   <svg class="big" viewBox="-110 -75 220 150" aria-hidden="true">${art(id,bigR)}</svg><h2>${b.name}</h2><div class="nick">${b.nick}</div><br>${canSpeak()&&showRead?`<button class="btn read"><span class="em">🔊</span> ${t("read")}</button>`:""}`;
   let h=`<h3>${t("funFacts")}</h3><ul class="facts">${b.facts.map(x=>`<li><span class="em">${x[0]}</span><span>${x[1]}</span></li>`).join("")}</ul>`;
   h+=`<h3>${t("quick")}</h3><div class="stats">${b.stats.map(s=>`<div class="tile"><div class="t"><span class="em">${s[0]}</span> ${s[1]}</div><div class="v">${s[2]}</div></div>`).join("")}</div>`;
   if(MOONS[id]){const list=MOONS[id],extra=B[id].moons-list.length;
@@ -1119,7 +1153,7 @@ function showSpeed(){const s=speeds[speedI];$("#bSpeed .em").textContent=s[1];se
 function applyLang(){
   document.documentElement.lang=lang==="ga"?"ga":"en-GB";
   $("#title").innerHTML=t("title");document.title=lang==="ga"?"Ár gCóras Gréine":"Our Solar System";
-  setLbl("#bPause",paused?"play":"pause");showSpeed();setLbl("#bMusic","music");setLbl("#bSound","sounds");setLbl("#bTalk","talk");setLbl("#bLang","lang");updPassBtn();setLbl("#bQuiz","quiz");
+  setLbl("#bPause",paused?"play":"pause");showSpeed();setLbl("#bSet","settings");setLbl("#bLang","lang");updPassBtn();setLbl("#bQuiz","quiz");
   $("#capShow").textContent=t("show");["names","moons","dwarfs","night","rocket","line"].forEach((k,i)=>setLbl(["#bNames","#bMoons","#bDwarfs","#bNight","#bRocket","#bLine"][i],k));
   setLbl("#luSun","luSun");setLbl("#luClose","luClose");setLbl("#bScale","scale");setLbl("#luBack","back");
   $("#qHear").textContent=t("hear");$("#qSkip").textContent=t("skip");$("#qStop").textContent=t("stop");$("#again").textContent=t("again");$("#explore").textContent=t("explore");
@@ -1136,7 +1170,14 @@ $("#bLang").onclick=()=>{lang=lang==="ga"?"en":"ga";try{localStorage.setItem("ss
   if(lang==="ga"&&hasSpeech&&!pickVoice())showTip(t("noVoice"),4000);};
 $("#bPause").onclick=e=>{paused=!paused;$("#bPause .em").textContent=paused?"▶️":"⏸️";setLbl("#bPause",paused?"play":"pause");e.currentTarget.classList.toggle("on",paused);tone([400],.06);};
 $("#bSpeed").onclick=()=>{speedI=(speedI+1)%speeds.length;showSpeed();tone([300+speedI*200],.06);};
-$("#bMusic").onclick=e=>{if(music.on)musicStop();else musicStart();e.currentTarget.classList.toggle("on",music.on);};
+$("#bSet").onclick=()=>{renderSettings();$("#mSet").classList.add("show");tone([500,700],.07);};
+$("#swMusic").onclick=()=>{music.on?musicStop():musicStart();renderSettings();};
+$("#swSfx").onclick=()=>{sound=!sound;saveSet();renderSettings();tone([660],.06);};
+$("#swPlanet").onclick=()=>{planetSnd=!planetSnd;saveSet();renderSettings();voice("earth");};
+$("#swRead").onclick=()=>{showRead=!showRead;saveSet();renderSettings();updTalkBtn();if(cur)openCard(cur,true);};
+$("#swTalk").onclick=()=>{if(!canSpeak())return;talk=!talk;saveSet();renderSettings();if(talk)speak(t("talkHi"));else hush();};
+$("#selVoice").onchange=e=>{voiceName=e.target.value;saveSet();speak(t("talkHi"));};
+$("#selSpeed").onchange=e=>{rate=+e.target.value;saveSet();speak(t("talkHi"));};
 $("#bNames").onclick=e=>{const on=!svg.classList.toggle("hidelabels");e.currentTarget.classList.toggle("on",on);tone([600],.05);};
 $("#bMoons").onclick=e=>{showMoons=!showMoons;e.currentTarget.classList.toggle("on",showMoons);cancelRocket();build();tone(showMoons?[500,750]:[750,500],.07);showTip(t(showMoons?"moonsOn":"moonsOff"),2200);};
 $("#bDwarfs").onclick=e=>{showDwarfs=!showDwarfs;e.currentTarget.classList.toggle("on",showDwarfs);if(cur&&!isVisible(cur))closeCard();cancelRocket();if(quiz.on)stopQuiz();build();tone(showDwarfs?[500,750]:[750,500],.07);showTip(t(showDwarfs?"dwOn":"dwOff"),2200);};
@@ -1146,8 +1187,6 @@ $("#bLine").onclick=()=>enterLineup(1);
 $("#luSun").onclick=()=>{lineup=1;buildLineup();tone([500],.05);};
 $("#luClose").onclick=()=>{lineup=2;buildLineup();tone([700],.05);};
 $("#luBack").onclick=()=>exitLineup();
-$("#bSound").onclick=e=>{sound=!sound;$("#bSound .em").textContent=sound?"🔔":"🔕";e.currentTarget.classList.toggle("on",sound);tone([660],.06);};
-$("#bTalk").onclick=e=>{if(!canSpeak()){showTip(t("noVoice"),3500);return;}talk=!talk;e.currentTarget.classList.toggle("on",talk);if(talk)speak(quiz.on?qText(quiz.list[quiz.i]):t("talkHi"));else hush();};
 $("#bScale").onclick=()=>{$("#mScale").classList.add("show");tone([500,700],.07);};
 $("#bQuiz").onclick=()=>{quiz.on?(stopQuiz(),hush()):startQuiz();};
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m||e.target.hasAttribute("data-close"))m.classList.remove("show");}));
