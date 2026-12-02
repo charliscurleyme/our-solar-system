@@ -1,7 +1,7 @@
 // Offline support for Our Solar System.
 // The page itself is fetched fresh when online (so updates arrive) and served from the cache when offline.
-const CACHE = "solar-system-v1";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
+const CACHE = "solar-system-v2";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192-v2.png", "./icons/icon-512-v2.png", "./icons/maskable-512-v2.png", "./icons/apple-touch-icon-v2.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
