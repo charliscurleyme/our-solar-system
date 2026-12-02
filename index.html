@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Solar System</title>
+<meta name="description" content="A free, kid-friendly interactive solar system: tap planets, fly a rocket, collect passport stamps and take the quiz. In English and Irish.">
+<meta name="theme-color" content="#0c1031">
+<meta property="og:title" content="Our Solar System">
+<meta property="og:description" content="A free, kid-friendly interactive solar system for children. English and Gaeilge.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='30' fill='%23ffd23f'/><circle cx='40' cy='45' r='4' fill='%231d1b3a'/><circle cx='60' cy='45' r='4' fill='%231d1b3a'/><path d='M38 58 Q50 70 62 58' stroke='%231d1b3a' stroke-width='4' fill='none' stroke-linecap='round'/></svg>">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1b3a;--paper:#fffaf0;--accent:#ff9f1c;--accentText:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:'Fredoka',system-ui,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 45%,#22186a 0%,#0c1031 55%,#05071a 100%);-webkit-tap-highlight-color:transparent}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100%}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px 4px}
+h1{margin:0 auto 0 0;font-size:clamp(22px,3.4vw,36px);font-weight:700;letter-spacing:.5px;white-space:nowrap}
+h1 span{color:#ffd23f}
+.controls{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-weight:600;font-size:16px;border:0;border-radius:999px;padding:9px 14px;background:#3a3391;color:#fff;box-shadow:0 4px 0 #1d1958;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform .08s,box-shadow .08s,background .2s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1d1958}
+.btn:focus-visible,.chip:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.btn .em{font-size:19px;line-height:1}
+.btn.yellow{background:#ffd23f;color:#3a2600;box-shadow:0 4px 0 #c79600}
+.btn.yellow:active{box-shadow:0 1px 0 #c79600}
+.btn.on{background:#2fbf7f;box-shadow:0 4px 0 #1d8556}
+@media (max-width:640px){.btn .lbl{display:none}.btn{padding:9px 11px}.btn.yellow .lbl{display:inline}}
+#stage{flex:1;position:relative;min-height:0}
+#sys{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;user-select:none}
+.orbit{fill:none;stroke:rgba(255,255,255,.2);stroke-width:1.5;stroke-dasharray:3 7}
+.orbit.dwarf{stroke:rgba(255,255,255,.12);stroke-dasharray:2 10}
+.body{cursor:pointer}
+.hit{fill:transparent}
+.belt-hit{fill:none;stroke:transparent;pointer-events:stroke}
+.body[data-id=belt]:hover .belt-hit,.body[data-id=belt].picked .belt-hit{stroke:rgba(255,210,63,.1)}
+.label{font-family:'Fredoka',sans-serif;font-weight:600;fill:#fff;paint-order:stroke;stroke:#0c1031;stroke-width:4px;stroke-linejoin:round;text-anchor:middle;pointer-events:none}
+.label.sub{font-weight:500;fill:#ffe9a8}
+.hidelabels .label{display:none}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.rays{transform-box:fill-box;transform-origin:center;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.art{transform-box:fill-box;transform-origin:center;transition:transform .2s}
+.body:not([data-id=belt]):hover .art{transform:scale(1.12)}
+.shake .art{animation:shake .5s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.hint .art{animation:glow .8s ease-in-out infinite alternate}
+@keyframes glow{from{filter:drop-shadow(0 0 2px #fff)}to{filter:drop-shadow(0 0 14px #ffd23f) drop-shadow(0 0 5px #fff)}}
+.sel-ring{fill:none;stroke:#ffd23f;stroke-width:3;stroke-dasharray:7 6;pointer-events:none;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-26}}
+.flame{transform-box:fill-box;transform-origin:right center;animation:flick .1s infinite alternate}
+@keyframes flick{to{transform:scaleX(.55)}}
+#tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#ffd23f;color:#3a2600;font-weight:600;font-size:18px;padding:8px 16px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:bob 1.4s ease-in-out infinite;pointer-events:none;white-space:nowrap;transition:opacity .4s;z-index:3}
+@keyframes bob{50%{transform:translate(-50%,6px)}}
+#tip.gone{opacity:0}
+#showbar{position:absolute;left:10px;bottom:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;z-index:3}
+#showbar .cap{font-size:14px;font-weight:600;opacity:.75;margin-right:2px}
+#showbar .btn{font-size:14px;padding:6px 11px;box-shadow:0 3px 0 #1d1958}
+#showbar .btn.on{box-shadow:0 3px 0 #1d8556}
+#showbar .btn .em{font-size:17px}
+@media (max-width:640px){#showbar .cap{display:none}}
+#strip{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 12px;scrollbar-width:thin}
+.chip{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:0;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);border-radius:18px;padding:4px 7px 4px;color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-width:62px;transition:background .2s,border-color .2s,transform .1s}
+.chip:first-child{margin-left:auto}.chip:last-child{margin-right:auto}
+.chip:active{transform:scale(.95)}
+.chip svg{width:40px;height:40px;overflow:visible}
+.chip .mc{font-size:11px;font-weight:500;color:#ffe9a8;line-height:1.2}
+.chip.active{border-color:#ffd23f;background:rgba(255,210,63,.2)}
+.chip.dw{border-style:dashed}
+/* card */
+#card{position:fixed;z-index:6;right:16px;top:72px;bottom:16px;width:min(410px,calc(100% - 32px));background:var(--paper);color:var(--ink);border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden;display:flex;flex-direction:column;transform:translateX(120%);transition:transform .4s cubic-bezier(.2,.9,.3,1.15);visibility:hidden}
+#card.open{transform:none;visibility:visible}
+@media (max-width:760px){#card{left:0;right:0;top:auto;bottom:0;width:auto;max-height:80vh;border-radius:28px 28px 0 0;transform:translateY(110%)}}
+.card-top{position:relative;padding:12px 18px 14px;background:var(--accent);color:var(--accentText);text-align:center;flex:0 0 auto}
+.card-top svg.big{width:200px;height:140px;display:block;margin:0 auto;overflow:visible}
+.card-top h2{margin:2px 0 0;font-size:34px;line-height:1.1}
+.nick{display:inline-block;margin:6px 0 10px;padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.3);font-weight:600}
+.iconbtn{position:absolute;top:10px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.35);color:inherit;font:inherit;font-size:22px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.iconbtn:active{transform:scale(.92)}
+.x{right:10px}.prev{left:10px}.next{left:58px}
+.card-top .btn{background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.card-body{overflow-y:auto;padding:6px 18px 24px;-webkit-overflow-scrolling:touch}
+.card-body h3{font-size:20px;margin:18px 0 8px}
+.facts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.facts li{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:16px;padding:10px 12px;font-size:17px;line-height:1.35;box-shadow:0 2px 0 #ece3cf}
+.facts .em{font-size:24px;line-height:1.1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#fff;border-radius:16px;padding:9px 11px;box-shadow:0 2px 0 #ece3cf}
+.tile .t{font-size:13px;color:#6b6788;font-weight:500}
+.tile .v{font-size:17px;font-weight:600;line-height:1.25}
+.tile .em{font-size:20px}
+.moonrow{display:flex;flex-wrap:wrap;gap:8px}
+.mchip{display:flex;flex-direction:column;align-items:center;background:#fff;border:0;border-radius:16px;padding:6px 10px 6px;box-shadow:0 2px 0 #ece3cf;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;min-width:74px}
+.mchip svg{width:40px;height:40px;overflow:visible}
+.mchip:active{transform:translateY(2px)}
+.backbtn{margin-top:10px}
+.sizebox{background:#fff;border-radius:16px;padding:8px 12px 12px;box-shadow:0 2px 0 #ece3cf;text-align:center}
+.sizebox svg{width:100%;max-width:300px;height:auto;overflow:visible}
+.sizebox p{margin:4px 0 0;font-size:17px;font-weight:500}
+.calc{background:#fff;border-radius:16px;padding:12px;box-shadow:0 2px 0 #ece3cf;text-align:center}
+.stepper{display:flex;align-items:center;justify-content:center;gap:12px;font-size:17px}
+.stepper button{width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--accentText);font:inherit;font-size:28px;font-weight:700;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.2);line-height:1}
+.stepper button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.stepper b{font-size:26px}
+.result{margin-top:10px;font-size:17px;line-height:1.4}
+.result big{display:block;font-size:32px;font-weight:700;color:#e2552b}
+.small{font-size:14px;color:#6b6788}
+.note{font-size:15px;color:#6b6788;margin:8px 2px 0}
+/* quiz bar */
+#quizbar{position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:4;background:var(--paper);color:var(--ink);border-radius:24px;padding:10px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.45);display:none;width:min(620px,94%);text-align:center}
+#quizbar.show{display:block}
+.qmeta{font-size:14px;color:#6b6788;font-weight:600}
+.qtext{font-size:clamp(20px,3vw,26px);font-weight:600;margin:4px 0;line-height:1.2}
+.qfb{min-height:24px;font-size:18px;font-weight:600}
+.qfb.good{color:#1d8556}.qfb.bad{color:#d0442a}
+.qbtns{display:flex;gap:8px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.qbtns .btn{font-size:14px;padding:6px 12px}
+/* modals */
+.modal{position:fixed;inset:0;z-index:10;background:rgba(5,7,26,.72);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.modal-box{background:var(--paper);color:var(--ink);border-radius:28px;max-width:520px;width:100%;padding:22px 22px 18px;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal-box h2{margin:0 0 8px;font-size:28px}
+.modal-box p,.modal-box li{font-size:18px;line-height:1.4}
+.modal-box ul{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.modal-box li{background:#fff;border-radius:16px;padding:10px 12px;display:flex;gap:10px;box-shadow:0 2px 0 #ece3cf}
+.modal-box li .em{font-size:26px;line-height:1}
+.mbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.bigstars{font-size:40px;letter-spacing:4px;text-align:center;margin:8px 0}
+.confetti{position:fixed;z-index:20;pointer-events:none;font-size:24px;left:0;top:0;animation:pop 1.3s ease-out forwards}
+@keyframes pop{from{transform:translate(var(--x),var(--y)) scale(.4)}to{transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) rotate(var(--r)) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rays,.sel-ring,#tip{animation:none}}
+@media (max-width:1420px){.btn.ic .lbl{display:none}.btn.ic{padding:9px 11px}}
+#tip.click{pointer-events:auto;cursor:pointer}
+.night{pointer-events:none}
+.pop{transform-box:fill-box;transform-origin:center;animation:popin .6s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes popin{from{opacity:0;transform:translateY(30px) scale(.3)}to{opacity:1;transform:none}}
+#lubar{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:none;gap:6px;flex-wrap:wrap;justify-content:center;z-index:4;width:max-content;max-width:96%}
+#lubar .btn{font-size:14px;padding:6px 12px}
+#lucap{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:15px;opacity:.85;pointer-events:none;display:none;text-align:center;width:94%}
+.lumode #lubar{display:flex}
+.lumode #lucap{display:block}
+.lumode #showbar,.lumode #tip{display:none}
+.lulabel{font-family:'Fredoka',sans-serif;font-weight:600;fill:#fff;paint-order:stroke;stroke:#0c1031;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.lulabel.here{fill:#ffd23f}
+.leader{stroke:rgba(255,255,255,.35);stroke-width:1}
+.btn.yellow.on{background:#2fbf7f;color:#fff;box-shadow:0 3px 0 #1d8556}
+/* passport */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:10px}
+.stamp{position:relative;background:#fff;border-radius:16px;padding:8px 4px 6px;text-align:center;box-shadow:0 2px 0 #ece3cf;border:0;font:inherit;color:var(--ink);cursor:pointer}
+.stamp:active{transform:translateY(2px)}
+.stamp svg{width:56px;height:56px;overflow:visible}
+.stamp .sn{font-size:13px;font-weight:600;display:block;line-height:1.15}
+.stamp .sd{font-size:11px;color:#6b6788}
+.stamp.got .sd{color:#1d8556;font-weight:600}
+.stamp.got::after{content:"";position:absolute;inset:5px;border:3px dashed #e2552b;border-radius:14px;opacity:.45;transform:rotate(-4deg);pointer-events:none}
+.stamp.no svg{filter:grayscale(1);opacity:.25}
+.stamp.no .sn{color:#9a96b3}
+.pbar{height:16px;background:#ece3cf;border-radius:999px;overflow:hidden;margin:6px 0}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff9f1c);border-radius:999px;transition:width .5s}
+#stoast{position:fixed;top:80px;left:50%;z-index:15;background:#fffaf0;color:var(--ink);border-radius:22px;padding:10px 18px 10px 12px;display:flex;align-items:center;gap:12px;font-weight:600;font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translate(-50%,-30px) scale(.6) rotate(-6deg);opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.2,.9,.3,1.4);max-width:92vw}
+#stoast.show{transform:translate(-50%,0) scale(1) rotate(-2deg);opacity:1}
+#stoast svg{width:46px;height:46px;overflow:visible}
+#stoast .ring{border:3px dashed #e2552b;border-radius:50%;padding:3px;display:flex;flex:0 0 auto}
+</style>
+</head>
+<body>
+<noscript><p style="padding:20px;font-size:20px">This app needs JavaScript turned on.</p></noscript>
+<canvas id="stars"></canvas>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs id="gdefs">
+  <radialGradient id="shade" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
+  <radialGradient id="sunglow"><stop offset=".45" stop-color="#ffd23f" stop-opacity=".55"/><stop offset="1" stop-color="#ffb627" stop-opacity="0"/></radialGradient>
+  <radialGradient id="g-sun" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fff6b0"/><stop offset=".55" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9f1c"/></radialGradient>
+  <linearGradient id="g-jupiter" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ecd0a6"/><stop offset=".16" stop-color="#ecd0a6"/><stop offset=".16" stop-color="#cc8c57"/><stop offset=".28" stop-color="#cc8c57"/><stop offset=".28" stop-color="#f6e4c6"/><stop offset=".44" stop-color="#f6e4c6"/><stop offset=".44" stop-color="#b9784a"/><stop offset=".55" stop-color="#b9784a"/><stop offset=".55" stop-color="#f2dab4"/><stop offset=".71" stop-color="#f2dab4"/><stop offset=".71" stop-color="#cc8c57"/><stop offset=".82" stop-color="#cc8c57"/><stop offset=".82" stop-color="#ecd0a6"/><stop offset="1" stop-color="#ecd0a6"/>
+  </linearGradient>
+  <linearGradient id="g-saturn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f7e6b8"/><stop offset=".3" stop-color="#ecd090"/><stop offset=".45" stop-color="#f7e6b8"/><stop offset=".6" stop-color="#e3c27c"/><stop offset=".78" stop-color="#f4dfa8"/><stop offset="1" stop-color="#e0bd76"/>
+  </linearGradient>
+</defs>
+</svg>
+
+<div class="app">
+  <header>
+    <h1 id="title"></h1>
+    <div class="controls">
+      <button class="btn ic" id="bPause"><span class="em">⏸️</span><span class="lbl"></span></button>
+      <button class="btn ic" id="bSpeed"><span class="em">🚶</span><span class="lbl"></span></button>
+      <button class="btn ic" id="bMusic"><span class="em">🎵</span><span class="lbl"></span></button>
+      <button class="btn ic on" id="bSound"><span class="em">🔔</span><span class="lbl"></span></button>
+      <button class="btn ic" id="bTalk"><span class="em">🗣️</span><span class="lbl"></span></button>
+      <button class="btn" id="bLang"><span class="em">🌍</span><span class="lbl"></span></button>
+      <button class="btn" id="bPass"><span class="em">🛂</span><span class="lbl"></span></button>
+      <button class="btn yellow" id="bQuiz"><span class="em">🎯</span><span class="lbl"></span></button>
+    </div>
+  </header>
+  <div id="stage">
+    <svg id="sys" role="img"></svg>
+    <div id="tip"></div>
+    <div id="showbar">
+      <span class="cap" id="capShow"></span>
+      <button class="btn on" id="bNames"><span class="em">🏷️</span><span class="lbl"></span></button>
+      <button class="btn" id="bMoons"><span class="em">🌙</span><span class="lbl"></span></button>
+      <button class="btn on" id="bDwarfs"><span class="em">🟤</span><span class="lbl"></span></button>
+      <button class="btn on" id="bNight"><span class="em">🌗</span><span class="lbl"></span></button>
+      <button class="btn on" id="bRocket"><span class="em">🚀</span><span class="lbl"></span></button>
+      <button class="btn yellow" id="bLine"><span class="em">📏</span><span class="lbl"></span></button>
+    </div>
+    <div id="lubar">
+      <button class="btn on" id="luSun"><span class="em">☀️</span><span class="lbl"></span></button>
+      <button class="btn" id="luClose"><span class="em">🔍</span><span class="lbl"></span></button>
+      <button class="btn" id="bScale"><span class="em">🤔</span><span class="lbl"></span></button>
+      <button class="btn yellow" id="luBack"><span class="em">↩️</span><span class="lbl"></span></button>
+    </div>
+    <div id="lucap"></div>
+    <div id="quizbar" aria-live="polite">
+      <div class="qmeta" id="qmeta"></div>
+      <div class="qtext" id="qtext"></div>
+      <div class="qfb" id="qfb"></div>
+      <div class="qbtns">
+        <button class="btn" id="qHear"></button>
+        <button class="btn" id="qSkip"></button>
+        <button class="btn" id="qStop"></button>
+      </div>
+    </div>
+  </div>
+  <nav id="strip"></nav>
+</div>
+
+<aside id="card" aria-live="polite">
+  <div class="card-top" id="cardTop"></div>
+  <div class="card-body" id="cardBody"></div>
+</aside>
+
+<div class="modal" id="mScale"><div class="modal-box" id="scaleBox"></div></div>
+
+<div class="modal" id="mEnd">
+  <div class="modal-box" style="text-align:center">
+    <h2 id="endTitle"></h2>
+    <div class="bigstars" id="endStars"></div>
+    <p id="endText"></p>
+    <div class="mbtns"><button class="btn yellow" id="again"></button><button class="btn" id="explore" data-close></button></div>
+  </div>
+</div>
+
+<div class="modal" id="mPass">
+  <div class="modal-box" style="max-width:660px">
+    <h2 id="pTitle"></h2>
+    <p id="pCount" style="margin:0;font-weight:600"></p>
+    <div class="pbar"><i id="pFill"></i></div>
+    <p class="small" id="pHint" style="margin:4px 0 0"></p>
+    <div class="pgrid" id="pGrid"></div>
+    <div class="mbtns"><button class="btn" id="pReset"></button><button class="btn yellow" id="pClose" data-close></button></div>
+  </div>
+</div>
+
+<div id="stoast" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const f=n=>Math.round(n*100)/100;
+
+/* ================= DATA ================= */
+// kind: star | planet | dwarf | moon | belt
+const B={
+ sun:{kind:"star",name:"The Sun",short:"the Sun",nick:"Our star",accent:"#ffb627",text:"#3a2200",r:34,gravity:27.9,width:109,
+  facts:[["⭐","The Sun is a star, just like the twinkly ones you see at night. It looks bigger because it's much closer to us."],
+         ["🫙","It's so big that about 1.3 million Earths could fit inside it!"],
+         ["⚡","Sunlight takes about 8 minutes to zoom all the way to Earth."],
+         ["😎","Never look straight at the Sun, not even with sunglasses. It can hurt your eyes."]],
+  stats:[["📍","Where is it?","Right in the middle"],["📏","How big?","109 Earths would fit across it"],["🌡️","How hot?","About 5,500°C on the outside"],["🔄","One spin","About 27 Earth days"]],
+  size:"About 109 Earths could line up across the Sun. Earth is that tiny dot!"},
+ mercury:{kind:"planet",name:"Mercury",short:"Mercury",nick:"The speedy one",accent:"#9b8573",text:"#fff",col:["#d9cbbd","#8f7d6c"],r:7,gravity:.38,width:.38,yearDays:88,period:.24,moons:0,
+  facts:[["🏃","Mercury zooms round the Sun in just 88 days. It's the fastest planet!"],
+         ["🤏","It's the smallest planet, only a little bit bigger than our Moon."],
+         ["🔥","It has almost no air, so the days are boiling hot and the nights are freezing cold."],
+         ["🕳️","It's covered in craters, just like our Moon."]],
+  stats:[["📍","Order from the Sun","1st"],["🗓️","One year","88 Earth days"],["🔄","One spin","59 Earth days"],["🌙","Moons","None"],["🌡️","Temperature","430°C day, −180°C night"],["🚗","Car trip from the Sun","About 60 years"]],
+  size:"Mercury is a bit more than a third as wide as Earth."},
+ venus:{kind:"planet",name:"Venus",short:"Venus",nick:"The hot one",accent:"#f0b84a",text:"#3a2200",col:["#fff2bd","#e5a84a"],r:11,gravity:.91,width:.95,yearDays:225,period:.62,moons:0,
+  facts:[["🥵","Venus is the hottest planet, even hotter than Mercury. Its thick clouds trap the heat like a giant duvet."],
+         ["🔁","It spins backwards, so the Sun rises in the west!"],
+         ["⏳","Venus spins so slowly that one spin takes longer than a whole Venus year."],
+         ["✨","It's the brightest planet in our sky. Look for a super-bright 'star' just after sunset or before sunrise."]],
+  stats:[["📍","Order from the Sun","2nd"],["🗓️","One year","225 Earth days"],["🔄","One spin","243 Earth days (backwards!)"],["🌙","Moons","None"],["🌡️","Temperature","About 465°C"],["🚗","Car trip from the Sun","About 110 years"]],
+  size:"Venus is almost the same size as Earth. They're like twins!"},
+ earth:{kind:"planet",name:"Earth",short:"Earth",nick:"Our home",accent:"#2f86e0",text:"#fff",col:["#7fd0ff","#1e66cc"],r:12,gravity:1,width:1,yearDays:365.25,period:1,moons:1,cmp:"moon",
+  facts:[["🐾","Earth is the only place we know of with living things: plants, animals and you!"],
+         ["🌊","About 70% of Earth is covered in water."],
+         ["🌙","It has one Moon, which pulls on the sea to make the tides."],
+         ["🥣","It's just the right distance from the Sun: not too hot and not too cold."]],
+  stats:[["📍","Order from the Sun","3rd"],["🗓️","One year","365 days"],["🔄","One spin","24 hours"],["🌙","Moons","1"],["🌡️","Temperature","About 15°C on average"],["🚗","Car trip from the Sun","About 150 years"]],
+  size:"Our Moon is about a quarter as wide as Earth."},
+ mars:{kind:"planet",name:"Mars",short:"Mars",nick:"The red planet",accent:"#d9532b",text:"#fff",col:["#ff9466","#c03e1a"],r:9,gravity:.38,width:.53,yearDays:687,period:1.88,moons:2,
+  facts:[["🚲","Mars is red because its dust is rusty, like an old bike left out in the rain."],
+         ["🌋","It has the tallest volcano in the solar system, Olympus Mons. It's about 2½ times taller than Mount Everest!"],
+         ["🤖","Robot rovers are driving around Mars right now, taking photos and studying rocks."],
+         ["🥔","It has two small, lumpy moons called Phobos and Deimos."]],
+  stats:[["📍","Order from the Sun","4th"],["🗓️","One year","687 Earth days"],["🔄","One spin","24 hours 37 minutes"],["🌙","Moons","2"],["🌡️","Temperature","About −60°C on average"],["🚗","Car trip from the Sun","About 230 years"]],
+  size:"Mars is about half as wide as Earth."},
+ jupiter:{kind:"planet",name:"Jupiter",short:"Jupiter",nick:"The giant",accent:"#c98a55",text:"#fff",r:24,gravity:2.4,width:11.2,yearDays:4333,period:11.9,gas:true,moons:115,
+  facts:[["🦣","Jupiter is the biggest planet. More than 1,300 Earths could fit inside!"],
+         ["🌀","The Great Red Spot is a storm bigger than Earth. It's been swirling for hundreds of years."],
+         ["☁️","It's a gas giant, so there's no ground to stand on."],
+         ["💨","It spins super fast. A day on Jupiter is only about 10 hours long."]],
+  stats:[["📍","Order from the Sun","5th"],["🗓️","One year","About 12 Earth years"],["🔄","One spin","About 10 hours"],["🌙","Moons","115 and counting!"],["🌡️","Temperature","About −110°C at the cloud tops"],["🚗","Car trip from the Sun","About 790 years"]],
+  size:"About 11 Earths could line up across Jupiter."},
+ saturn:{kind:"planet",name:"Saturn",short:"Saturn",nick:"The ringed one",accent:"#d9b15f",text:"#3a2200",r:19,gravity:1.07,width:9.45,yearDays:10759,period:29.5,gas:true,moons:292,
+  facts:[["💍","Saturn's rings are made of billions of chunks of ice and rock. Some are as small as sand, some as big as a house!"],
+         ["🛁","Saturn is so light for its size that it could float in a giant bath!"],
+         ["🌙","It has the most moons of any planet: 292 and counting!"],
+         ["🛰️","Its biggest moon, Titan, has lakes and rivers, but they're filled with a runny fuel instead of water."]],
+  stats:[["📍","Order from the Sun","6th"],["🗓️","One year","About 29 Earth years"],["🔄","One spin","About 10½ hours"],["🌙","Moons","292 and counting!"],["🌡️","Temperature","About −140°C"],["🚗","Car trip from the Sun","About 1,450 years"]],
+  size:"About 9 Earths could line up across Saturn (without its rings!)."},
+ uranus:{kind:"planet",name:"Uranus",short:"Uranus",nick:"The sideways one",accent:"#46b5bf",text:"#fff",col:["#d2fbfa","#58c3cc"],r:15,gravity:.89,width:4,yearDays:30687,period:84,gas:true,moons:29,
+  facts:[["🎳","Uranus is tipped right over on its side, so it rolls round the Sun like a ball."],
+         ["🥶","It's the coldest planet, down to −224°C."],
+         ["💙","Its blue-green colour comes from a gas called methane."],
+         ["⭕","It has rings too, but they're thin and dark and hard to spot."]],
+  stats:[["📍","Order from the Sun","7th"],["🗓️","One year","84 Earth years"],["🔄","One spin","About 17 hours"],["🌙","Moons","29"],["🌡️","Temperature","Down to −224°C"],["🚗","Car trip from the Sun","About 2,900 years"]],
+  size:"About 4 Earths could line up across Uranus."},
+ neptune:{kind:"planet",name:"Neptune",short:"Neptune",nick:"The windy one",accent:"#3550d0",text:"#fff",col:["#7d9bff","#283cb3"],r:14.5,gravity:1.14,width:3.9,yearDays:60190,period:165,gas:true,moons:16,
+  facts:[["🌬️","Neptune is the windiest planet. Its winds blow faster than a jet plane, over 2,000 km an hour!"],
+         ["🎂","It's so far away that one Neptune year lasts 165 Earth years."],
+         ["🧮","Scientists worked out where Neptune was using maths, before anyone had seen it through a telescope!"],
+         ["↩️","Its biggest moon, Triton, goes round the wrong way."]],
+  stats:[["📍","Order from the Sun","8th"],["🗓️","One year","165 Earth years"],["🔄","One spin","About 16 hours"],["🌙","Moons","16"],["🌡️","Temperature","About −200°C"],["🚗","Car trip from the Sun","About 4,600 years"]],
+  size:"Nearly 4 Earths could line up across Neptune."},
+ /* ---- dwarf planets ---- */
+ ceres:{kind:"dwarf",name:"Ceres",short:"Ceres",nick:"Queen of the asteroid belt",accent:"#8d877f",text:"#fff",col:["#d6d1c9","#7d776f"],r:4.5,gravity:.029,width:.074,yearDays:1682,period:4.6,moons:0,
+  facts:[["🪨","Ceres is the biggest thing in the asteroid belt, and the only dwarf planet that lives there."],
+         ["🔭","It was spotted way back in 1801, long before any of the other dwarf planets."],
+         ["✨","A spacecraft called Dawn visited in 2015 and found shiny white salty patches."],
+         ["💧","Scientists think there may be salty water hidden under the ground."]],
+  stats:[["📍","Where is it?","In the asteroid belt"],["🗓️","One year","About 4½ Earth years"],["🔄","One spin","About 9 hours"],["🌙","Moons","None"],["🌡️","Temperature","About −105°C"],["🚗","Car trip from the Sun","About 420 years"]],
+  size:"About 13 Ceres could line up across Earth!"},
+ pluto:{kind:"dwarf",name:"Pluto",short:"Pluto",nick:"The famous dwarf planet",accent:"#a7826a",text:"#fff",col:["#ecd5bc","#a27c64"],r:5.5,gravity:.06,width:.19,yearDays:90560,period:248,moons:5,
+  facts:[["🏷️","Pluto used to be called the 9th planet. Now scientists call it a dwarf planet because it's so small."],
+         ["🤍","It has a giant heart shape made of ice on its surface!"],
+         ["🤏","Pluto is smaller than our Moon."],
+         ["👯","It has 5 moons. The biggest, Charon, is about half as big as Pluto."]],
+  stats:[["📍","Where is it?","Past Neptune"],["🗓️","One year","248 Earth years"],["🔄","One spin","About 6 Earth days"],["🌙","Moons","5"],["🌡️","Temperature","About −230°C"],["🚗","Car trip from the Sun","About 6,000 years"]],
+  size:"Pluto is less than a fifth as wide as Earth."},
+ haumea:{kind:"dwarf",name:"Haumea",short:"Haumea",nick:"The rugby ball",accent:"#aaa49b",text:"#2a2a2a",col:["#f7f4ef","#b9b3aa"],r:5,gravity:.045,width:.165,yearDays:103700,period:284,moons:2,
+  facts:[["🏉","Haumea spins so fast that it's been stretched into a squashed rugby-ball shape!"],
+         ["⏱️","A whole day there lasts only about 4 hours."],
+         ["💍","It has its own ring, a bit like Saturn."],
+         ["🌺","It's named after a Hawaiian goddess, and its two moons are named after her daughters."]],
+  stats:[["📍","Where is it?","Past Neptune"],["🗓️","One year","About 284 Earth years"],["🔄","One spin","About 4 hours"],["🌙","Moons","2"],["🌡️","Temperature","About −240°C"],["🚗","Car trip from the Sun","About 6,500 years"]],
+  size:"Haumea's longest side is about a sixth as wide as Earth."},
+ makemake:{kind:"dwarf",name:"Makemake",short:"Makemake",nick:"The Easter dwarf",accent:"#b86a45",text:"#fff",col:["#eeb08a","#9c5a3c"],r:5,gravity:.05,width:.112,yearDays:111500,period:305,moons:1,
+  facts:[["🐰","Makemake was found just after Easter in 2005, so the scientists nicknamed it 'Easterbunny'!"],
+         ["🗿","Its name comes from a god of Rapa Nui, the island with the giant stone heads."],
+         ["🟤","It's reddish-brown and covered in frozen gas."],
+         ["🌙","It has one tiny, dark moon."]],
+  stats:[["📍","Where is it?","Past Neptune"],["🗓️","One year","About 305 Earth years"],["🔄","One spin","About 23 hours"],["🌙","Moons","1"],["🌡️","Temperature","About −240°C"],["🚗","Car trip from the Sun","About 6,900 years"]],
+  size:"About 9 Makemakes could line up across Earth."},
+ eris:{kind:"dwarf",name:"Eris",short:"Eris",nick:"The far-away twin",accent:"#8f93b5",text:"#fff",col:["#f7f7fb","#a9acc4"],r:5.5,gravity:.084,width:.182,yearDays:204000,period:559,moons:1,
+  facts:[["🪐","Eris is almost exactly the same size as Pluto, but it's heavier."],
+         ["🏷️","Finding Eris is what made scientists decide Pluto should be called a dwarf planet."],
+         ["🔭","Right now it's nearly three times farther from the Sun than Pluto."],
+         ["🌙","It has one moon called Dysnomia."]],
+  stats:[["📍","Where is it?","Far past Neptune"],["🗓️","One year","About 560 Earth years"],["🔄","One spin","About 16 Earth days"],["🌙","Moons","1"],["🌡️","Temperature","About −240°C"],["🚗","Car trip from the Sun","About 10,000 years"]],
+  size:"Eris is about a fifth as wide as Earth, almost the same as Pluto."},
+ /* ---- asteroid belt ---- */
+ belt:{kind:"belt",name:"The Asteroid Belt",short:"the asteroid belt",nick:"Millions of space rocks",accent:"#8a7d70",text:"#fff",
+  facts:[["🪨","The asteroid belt is a giant ring of rocks going round the Sun, between Mars and Jupiter."],
+         ["🧱","The rocks are leftovers from when the planets were being made, billions of years ago."],
+         ["🔢","There are millions of asteroids. Some are as small as pebbles, and some are hundreds of kilometres wide."],
+         ["🛸","They're so spread out that spacecraft can fly right through without bumping into any!"]],
+  stats:[["📍","Where is it?","Between Mars and Jupiter"],["🔢","How many rocks?","Millions!"],["👑","Biggest thing in it","The dwarf planet Ceres"],["🚗","Car trip from the Sun","About 400 years"]]},
+ /* ---- moons ---- */
+ moon:{kind:"moon",parent:"earth",name:"The Moon",short:"the Moon",nick:"Earth's buddy",accent:"#8e8ea3",text:"#fff",col:["#f4f4f6","#a4a4b2"],r:4,gravity:.165,width:.273,period:27.3,
+  facts:[["👩‍🚀","12 astronauts have walked on the Moon."],
+         ["👣","There's no wind on the Moon, so their footprints are still there!"],
+         ["🪞","The Moon doesn't make its own light. It shines because sunlight bounces off it."],
+         ["🦘","You could jump about 6 times higher on the Moon than on Earth."]],
+  stats:[["📍","Where is it?","Going round Earth"],["🗓️","Trip round Earth","About 27 days"],["🌡️","Temperature","120°C day, −130°C night"],["👣","Visitors","12 astronauts"],["🚗","Car trip from Earth","About 5 months, non-stop"]],
+  size:"The Moon is about a quarter as wide as Earth."},
+ phobos:{kind:"moon",parent:"mars",name:"Phobos",short:"Phobos",nick:"Mars's speedy moon",accent:"#8a6f5c",text:"#fff",col:["#b39b88","#6e5d50"],gravity:.0006,width:.0017,period:.32,
+  facts:[["🏎️","Phobos zooms round Mars about 3 times every day!"],["🥔","It's lumpy like a potato and only about 22 km across."],["💍","It's slowly creeping closer to Mars. In millions of years it might break up into a ring!"]],
+  stats:[["🪐","Goes round","Mars"],["🗓️","Trip round Mars","About 8 hours"],["📏","How wide?","About 22 km"]],size:"Phobos is so tiny it's just a speck next to our Moon."},
+ deimos:{kind:"moon",parent:"mars",name:"Deimos",short:"Deimos",nick:"Mars's tiny moon",accent:"#a08a74",text:"#fff",col:["#cdb8a1","#8a7564"],gravity:.0003,width:.00094,period:1.26,
+  facts:[["🚶","Deimos is only about 12 km across. You could walk across it in a few hours!"],["⭐","From Mars, Deimos looks more like a bright star than a moon."],["🥔","Like Phobos, it's lumpy and covered in dust."]],
+  stats:[["🪐","Goes round","Mars"],["🗓️","Trip round Mars","About 30 hours"],["📏","How wide?","About 12 km"]],size:"Deimos is even tinier than Phobos!"},
+ io:{kind:"moon",parent:"jupiter",name:"Io",short:"Io",nick:"The volcano moon",accent:"#e3a72c",text:"#3a2200",col:["#fff27a","#e0a22b"],gravity:.183,width:.286,period:1.77,
+  facts:[["🌋","Io has hundreds of volcanoes. It's the most volcanic place in the solar system!"],["⛲","Some volcanoes shoot fountains of lava many kilometres into the sky."],["🍕","It's yellow and orange and spotty, a bit like a pizza!"]],
+  stats:[["🪐","Goes round","Jupiter"],["🗓️","Trip round Jupiter","About 42 hours"],["📏","How wide?","About 3,600 km"]],size:"Io is a little bit bigger than our Moon."},
+ europa:{kind:"moon",parent:"jupiter",name:"Europa",short:"Europa",nick:"The ice ball moon",accent:"#c9a982",text:"#3a2200",col:["#fbf6ee","#c9b8a0"],gravity:.134,width:.245,period:3.55,
+  facts:[["🧊","Europa is covered in ice, and underneath there's a giant salty ocean."],["🌊","It might have more water than all of Earth's oceans put together!"],["🛰️","A spacecraft called Europa Clipper is on its way to find out if anything could live there."]],
+  stats:[["🪐","Goes round","Jupiter"],["🗓️","Trip round Jupiter","About 3½ days"],["📏","How wide?","About 3,100 km"]],size:"Europa is a little bit smaller than our Moon."},
+ ganymede:{kind:"moon",parent:"jupiter",name:"Ganymede",short:"Ganymede",nick:"The biggest moon",accent:"#8f8578",text:"#fff",col:["#d8d0c4","#7f776c"],gravity:.146,width:.413,period:7.15,
+  facts:[["🏆","Ganymede is the biggest moon in the whole solar system!"],["🪐","It's even bigger than the planet Mercury."],["🧲","It's the only moon with its own magnetic field, like a giant magnet."]],
+  stats:[["🪐","Goes round","Jupiter"],["🗓️","Trip round Jupiter","About 7 days"],["📏","How wide?","About 5,300 km"]],size:"Ganymede is about 1½ times as wide as our Moon."},
+ callisto:{kind:"moon",parent:"jupiter",name:"Callisto",short:"Callisto",nick:"The crater moon",accent:"#6b6058",text:"#fff",col:["#a69a8c","#4f463f"],gravity:.126,width:.378,period:16.7,
+  facts:[["🕳️","Callisto is covered in more craters than almost anywhere else in the solar system."],["👴","Its surface is super old, about 4 billion years."],["⚖️","It's about the same size as the planet Mercury."]],
+  stats:[["🪐","Goes round","Jupiter"],["🗓️","Trip round Jupiter","About 17 days"],["📏","How wide?","About 4,800 km"]],size:"Callisto is nearly 1½ times as wide as our Moon."},
+ enceladus:{kind:"moon",parent:"saturn",name:"Enceladus",short:"Enceladus",nick:"The fountain moon",accent:"#5fb3d3",text:"#fff",col:["#ffffff","#bfe0ec"],gravity:.0115,width:.04,period:1.37,
+  facts:[["⛲","Enceladus shoots giant fountains of water and ice out into space!"],["❄️","It's one of the shiniest things in the solar system, like fresh snow."],["🌊","There's a salty ocean hidden under its icy shell."]],
+  stats:[["🪐","Goes round","Saturn"],["🗓️","Trip round Saturn","About 33 hours"],["📏","How wide?","About 500 km"]],size:"Enceladus is about 7 times narrower than our Moon."},
+ titan:{kind:"moon",parent:"saturn",name:"Titan",short:"Titan",nick:"The hazy moon",accent:"#e09a3a",text:"#3a2200",col:["#ffcf7a","#d48a2c"],gravity:.138,width:.404,period:15.9,
+  facts:[["🌫️","Titan is the only moon with a thick, hazy sky, like a big orange fog."],["🏞️","It has lakes and rivers, but they're full of a runny fuel instead of water."],["🚁","A flying robot called Dragonfly is being built to go and explore it."]],
+  stats:[["🪐","Goes round","Saturn"],["🗓️","Trip round Saturn","About 16 days"],["📏","How wide?","About 5,150 km"]],size:"Titan is about 1½ times as wide as our Moon."},
+ miranda:{kind:"moon",parent:"uranus",name:"Miranda",short:"Miranda",nick:"The patchwork moon",accent:"#8f8f95",text:"#fff",col:["#e0e0e0","#8f8f95"],gravity:.008,width:.037,period:1.41,
+  facts:[["🧩","Miranda looks like it's been stuck together from different pieces, with strange grooves and stripes."],["🧗","It has a giant cliff up to 20 km high, maybe the tallest in the solar system!"],["🪂","If you jumped off that cliff, you'd be falling for about 12 minutes!"]],
+  stats:[["🪐","Goes round","Uranus"],["🗓️","Trip round Uranus","About 34 hours"],["📏","How wide?","About 470 km"]],size:"Miranda is about 7 times narrower than our Moon."},
+ titania:{kind:"moon",parent:"uranus",name:"Titania",short:"Titania",nick:"The fairy queen",accent:"#8d8079",text:"#fff",col:["#d8cfc8","#8d8079"],gravity:.039,width:.124,period:8.7,
+  facts:[["👑","Titania is the biggest moon of Uranus."],["🎭","It's named after the fairy queen in a play by Shakespeare."],["🏜️","It has giant cracks and canyons across its icy surface."]],
+  stats:[["🪐","Goes round","Uranus"],["🗓️","Trip round Uranus","About 9 days"],["📏","How wide?","About 1,600 km"]],size:"Titania is a bit less than half as wide as our Moon."},
+ oberon:{kind:"moon",parent:"uranus",name:"Oberon",short:"Oberon",nick:"The fairy king",accent:"#7a6a60",text:"#fff",col:["#c4b4a8","#7a6a60"],gravity:.035,width:.12,period:13.5,
+  facts:[["🤴","Oberon is named after the fairy king in the same Shakespeare play as Titania."],["🥈","It's the second biggest moon of Uranus."],["🕳️","It's covered in old craters, some with dark floors."]],
+  stats:[["🪐","Goes round","Uranus"],["🗓️","Trip round Uranus","About 13½ days"],["📏","How wide?","About 1,500 km"]],size:"Oberon is a bit less than half as wide as our Moon."},
+ triton:{kind:"moon",parent:"neptune",name:"Triton",short:"Triton",nick:"The backwards moon",accent:"#c5a6a3",text:"#3a2200",col:["#f6e7e6","#c5a6a3"],gravity:.08,width:.212,period:-5.88,
+  facts:[["↩️","Triton goes round Neptune backwards, the opposite way to how Neptune spins."],["🌋","It has ice volcanoes that puff out frosty gas."],["🥶","It's one of the coldest places we've ever seen, about −235°C."]],
+  stats:[["🪐","Goes round","Neptune"],["🗓️","Trip round Neptune","About 6 days"],["📏","How wide?","About 2,700 km"]],size:"Triton is about three quarters as wide as our Moon."},
+ charon:{kind:"moon",parent:"pluto",name:"Charon",short:"Charon",nick:"Pluto's dance partner",accent:"#8b857f",text:"#fff",col:["#d9d5d0","#8b857f"],gravity:.03,width:.095,period:6.39,
+  facts:[["💃","Charon is half the size of Pluto, so they swing round each other like dance partners."],["👀","Charon and Pluto always show each other the same face."],["🏞️","It has a canyon about four times longer than the Grand Canyon!"]],
+  stats:[["🪐","Goes round","Pluto"],["🗓️","Trip round Pluto","About 6 days"],["📏","How wide?","About 1,200 km"]],size:"Charon is about a third as wide as our Moon."}
+};
+const MOONS={earth:["moon"],mars:["phobos","deimos"],jupiter:["io","europa","ganymede","callisto"],saturn:["enceladus","titan"],uranus:["miranda","titania","oberon"],neptune:["triton"],pluto:["charon"]};
+const PLANETS=["mercury","venus","earth","mars","jupiter","saturn","uranus","neptune"];
+const KUIPER=["pluto","haumea","makemake","eris"];
+
+const QUIZ=[
+ ["Find the star in the middle that gives us light and heat","sun"],
+ ["Find the smallest planet","mercury"],["Find the planet closest to the Sun","mercury"],
+ ["Find the hottest planet","venus"],["Find the planet that spins backwards","venus"],
+ ["Find our home planet","earth"],["Find the planet where plants and animals live","earth"],
+ ["Find the Red Planet","mars"],["Find the planet with the tallest volcano","mars"],
+ ["Find the biggest planet","jupiter"],["Find the planet with a giant storm bigger than Earth","jupiter"],
+ ["Find the planet with the famous big rings","saturn"],["Find the planet with the most moons","saturn"],["Find the planet that could float in a bath","saturn"],
+ ["Find the planet that rolls around on its side","uranus"],["Find the coldest planet","uranus"],
+ ["Find the farthest big planet from the Sun (not a dwarf planet!)","neptune"],["Find the windiest planet","neptune"],
+ ["Find the ring of space rocks between Mars and Jupiter","belt"],
+ ["Find the dwarf planet with a heart on it","pluto"],
+ ["Find the dwarf planet hiding in the asteroid belt","ceres"],
+ ["Find the dwarf planet shaped like a rugby ball","haumea"],
+ ["Find the dwarf planet that was found just after Easter","makemake"],
+ ["Find the dwarf planet farthest from the Sun","eris"],
+ ["Find the biggest moon in the whole solar system","ganymede"],
+ ["Find Saturn's big hazy orange moon","titan"]
+];
+
+// gradients for everything with col
+(function(){let h="";for(const id in B){const c=B[id].col;if(c)h+=`<radialGradient id="g-${id}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient>`;}
+ document.getElementById("gdefs").insertAdjacentHTML("beforeend",h);})();
+
+/* ================= DRAWING ================= */
+function face(r,dy){
+  dy=dy||0;const e=Math.max(r*.09,.9),y=-.05*r+dy,d=(Math.random()*5).toFixed(2);
+  return `<g class="eyes" style="animation-delay:${d}s"><circle cx="${f(-.3*r)}" cy="${f(y)}" r="${f(e)}" fill="#1d1b3a"/><circle cx="${f(.3*r)}" cy="${f(y)}" r="${f(e)}" fill="#1d1b3a"/><circle cx="${f(-.3*r+e*.35)}" cy="${f(y-e*.35)}" r="${f(e*.38)}" fill="#fff"/><circle cx="${f(.3*r+e*.35)}" cy="${f(y-e*.35)}" r="${f(e*.38)}" fill="#fff"/></g>`+
+  `<circle cx="${f(-.5*r)}" cy="${f(.17*r+dy)}" r="${f(.1*r)}" fill="#ff6b8b" opacity=".45"/><circle cx="${f(.5*r)}" cy="${f(.17*r+dy)}" r="${f(.1*r)}" fill="#ff6b8b" opacity=".45"/>`+
+  `<path d="M${f(-.22*r)} ${f(.17*r+dy)} Q0 ${f(.4*r+dy)} ${f(.22*r)} ${f(.17*r+dy)}" fill="none" stroke="#1d1b3a" stroke-width="${f(Math.max(r*.06,.7))}" stroke-linecap="round"/>`;
+}
+function rnd(seed){const x=Math.sin(seed)*43758.5453;return x-Math.floor(x);}
+function rockPath(R,seed){let d="";const n=7;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rr=R*(.7+.35*rnd(seed+i*7.13));d+=(i?"L":"M")+f(Math.cos(a)*rr)+" "+f(Math.sin(a)*rr);}return d+"Z";}
+function art(id,r){
+  const base=`<circle r="${f(r)}" fill="url(#g-${id})"/>`,sh=`<circle r="${f(r)}" fill="url(#shade)"/>`;
+  const sc=d=>`<path transform="scale(${f(r)})" d="${d}"`;
+  const crater=(x,y,s)=>`<circle cx="${f(x*r)}" cy="${f(y*r)}" r="${f(s*r)}" fill="#000" opacity=".13"/>`;
+  const dot=(x,y,s,c,o)=>`<circle cx="${f(x*r)}" cy="${f(y*r)}" r="${f(s*r)}" fill="${c}" opacity="${o||1}"/>`;
+  switch(id){
+  case "sun":{let rays="";for(let i=0;i<12;i++)rays+=`<path d="M${f(-.17*r)} ${f(-1.1*r)} L0 ${f(-1.5*r)} L${f(.17*r)} ${f(-1.1*r)}Z" fill="#ffb627" stroke="#ffb627" stroke-width="${f(r*.08)}" stroke-linejoin="round" transform="rotate(${i*30})"/>`;
+    return `<circle r="${f(r*1.9)}" fill="url(#sunglow)"/><g class="rays">${rays}</g>${base}${face(r)}`;}
+  case "mercury":return base+crater(-.4,-.4,.17)+crater(.5,.05,.13)+crater(.05,.6,.11)+crater(-.55,.35,.08)+sh+face(r);
+  case "venus":return base+`<path d="M${f(-.85*r)} ${f(-.3*r)} Q0 ${f(-.65*r)} ${f(.85*r)} ${f(-.25*r)}" fill="none" stroke="#fff6d0" stroke-width="${f(.13*r)}" opacity=".55" stroke-linecap="round"/><path d="M${f(-.7*r)} ${f(.55*r)} Q0 ${f(.35*r)} ${f(.75*r)} ${f(.55*r)}" fill="none" stroke="#d9963a" stroke-width="${f(.1*r)}" opacity=".45" stroke-linecap="round"/>`+sh+face(r);
+  case "earth":return base+sc("M-.6,-.45 Q-.25,-.75 .05,-.5 Q.22,-.25 -.05,-.02 Q-.3,.15 -.55,-.05 Q-.8,-.22 -.6,-.45Z")+` fill="#3fbf5f"/>`+sc("M.28,.12 Q.62,.02 .72,.34 Q.62,.7 .32,.62 Q.1,.42 .28,.12Z")+` fill="#3fbf5f"/>`+sc("M-.45,.55 Q-.25,.45 -.1,.62 Q-.2,.8 -.4,.75Z")+` fill="#3fbf5f"/>`+`<ellipse cx="0" cy="${f(-.88*r)}" rx="${f(.38*r)}" ry="${f(.1*r)}" fill="#fff" opacity=".9"/><path d="M${f(.15*r)} ${f(-.55*r)} q${f(.25*r)} ${f(-.1*r)} ${f(.5*r)} ${f(.05*r)}" fill="none" stroke="#fff" stroke-width="${f(.08*r)}" opacity=".7" stroke-linecap="round"/>`+sh+face(r);
+  case "moon":return base+crater(-.4,-.35,.2)+crater(.45,-.1,.15)+crater(.1,.55,.13)+crater(-.5,.4,.09)+sh+face(r);
+  case "mars":return base+sc("M-.7,.1 Q-.4,-.1 -.15,.15 Q-.3,.4 -.6,.4Z")+` fill="#9c2f12" opacity=".45"/>`+sc("M.3,-.45 Q.6,-.5 .7,-.2 Q.5,-.1 .3,-.25Z")+` fill="#9c2f12" opacity=".4"/>`+`<ellipse cx="0" cy="${f(-.86*r)}" rx="${f(.32*r)}" ry="${f(.11*r)}" fill="#fff" opacity=".9"/>`+sh+face(r);
+  case "jupiter":return base+`<ellipse cx="${f(.4*r)}" cy="${f(.5*r)}" rx="${f(.22*r)}" ry="${f(.13*r)}" fill="#c1440e"/><ellipse cx="${f(.4*r)}" cy="${f(.5*r)}" rx="${f(.12*r)}" ry="${f(.06*r)}" fill="#e0703a"/>`+sh+face(r,-.1*r);
+  case "saturn":{const a=2*r,b=.55*r,A=2.35*r,Bb=.66*r;
+    return `<g transform="rotate(-12)"><ellipse rx="${f(A)}" ry="${f(Bb)}" fill="none" stroke="#c9ad72" stroke-width="${f(.13*r)}" opacity=".85"/><ellipse rx="${f(a)}" ry="${f(b)}" fill="none" stroke="#efdcab" stroke-width="${f(.32*r)}" opacity=".95"/></g>`+base+sh+face(r,-.2*r)+
+    `<g transform="rotate(-12)"><path d="M${f(-a)} 0 A${f(a)} ${f(b)} 0 0 0 ${f(a)} 0" fill="none" stroke="#efdcab" stroke-width="${f(.32*r)}"/><path d="M${f(-A)} 0 A${f(A)} ${f(Bb)} 0 0 0 ${f(A)} 0" fill="none" stroke="#c9ad72" stroke-width="${f(.13*r)}" opacity=".85"/></g>`;}
+  case "uranus":return `<ellipse rx="${f(.28*r)}" ry="${f(1.55*r)}" fill="none" stroke="#c4f3f3" stroke-width="${f(.07*r)}" opacity=".75" transform="rotate(10)"/>`+base+`<path d="M${f(-.9*r)} ${f(-.25*r)} Q0 ${f(-.4*r)} ${f(.9*r)} ${f(-.25*r)}" fill="none" stroke="#fff" stroke-width="${f(.09*r)}" opacity=".3"/>`+sh+face(r);
+  case "neptune":return base+`<ellipse cx="${f(-.38*r)}" cy="${f(.5*r)}" rx="${f(.2*r)}" ry="${f(.11*r)}" fill="#18257a" opacity=".7"/><path d="M${f(-.1*r)} ${f(.62*r)} q${f(.25*r)} ${f(-.08*r)} ${f(.5*r)} 0" fill="none" stroke="#fff" stroke-width="${f(.07*r)}" opacity=".7" stroke-linecap="round"/>`+sh+face(r);
+  case "pluto":return base+`<path transform="translate(${f(.3*r)} ${f(.42*r)}) scale(${f(.5*r)})" d="M0,.3 C-.5,0 -.35,-.45 0,-.15 C.35,-.45 .5,0 0,.3Z" fill="#fbefe2"/>`+crater(-.45,-.35,.13)+sh+face(r,-.08*r);
+  case "ceres":return base+crater(-.4,-.4,.18)+crater(.45,.3,.15)+dot(.3,-.3,.1,"#fff")+dot(.42,-.22,.05,"#fff")+sh+face(r);
+  case "haumea":return `<ellipse rx="${f(1.95*r)}" ry="${f(.5*r)}" fill="none" stroke="#e6e2da" stroke-width="${f(.08*r)}" opacity=".7"/><ellipse rx="${f(1.35*r)}" ry="${f(.78*r)}" fill="url(#g-haumea)"/><ellipse cx="${f(-.6*r)}" cy="${f(.25*r)}" rx="${f(.25*r)}" ry="${f(.15*r)}" fill="#b5544a" opacity=".35"/><ellipse rx="${f(1.35*r)}" ry="${f(.78*r)}" fill="url(#shade)"/>`+face(r*.82,.05*r);
+  case "makemake":return base+dot(-.4,.35,.22,"#7a3d24",.4)+dot(.45,-.4,.15,"#7a3d24",.35)+sh+face(r);
+  case "eris":return base+dot(-.35,.45,.18,"#c9cbe0",.6)+sh+face(r);
+  case "io":return base+dot(-.4,-.35,.13,"#e2672b")+dot(.45,.15,.1,"#3a2a1a",.7)+dot(.05,.55,.12,"#e2672b")+dot(-.55,.3,.07,"#fff",.8)+dot(.3,-.55,.08,"#c0392b")+sh+face(r);
+  case "europa":return base+`<path d="M${f(-.9*r)} ${f(-.2*r)} Q${f(-.2*r)} ${f(-.5*r)} ${f(.8*r)} ${f(-.45*r)} M${f(-.7*r)} ${f(.55*r)} Q0 ${f(.1*r)} ${f(.85*r)} ${f(.35*r)} M${f(-.3*r)} ${f(-.85*r)} Q${f(-.1*r)} 0 ${f(.2*r)} ${f(.9*r)}" fill="none" stroke="#a5683c" stroke-width="${f(.05*r)}" opacity=".6"/>`+sh+face(r);
+  case "titan":return base+`<circle r="${f(r*1.08)}" fill="none" stroke="#ffe0a3" stroke-width="${f(r*.12)}" opacity=".45"/>`+sh+face(r);
+  case "enceladus":return base+`<path d="M${f(-.5*r)} ${f(.6*r)} l${f(.9*r)} ${f(-.15*r)} M${f(-.55*r)} ${f(.78*r)} l${f(.95*r)} ${f(-.12*r)}" stroke="#4fa3c7" stroke-width="${f(.06*r)}" opacity=".7"/>`+sh+face(r);
+  case "triton":return base+dot(.35,.4,.25,"#e8bfc0",.6)+sh+face(r);
+  case "charon":return base+`<ellipse cy="${f(-.82*r)}" rx="${f(.45*r)}" ry="${f(.18*r)}" fill="#8a3b2c" opacity=".55"/>`+crater(.4,.3,.13)+sh+face(r);
+  case "belt":{const R=[[-1,.2,.22,1],[-.6,-.12,.3,2],[-.15,.28,.18,3],[.3,-.05,.36,4],[.8,.2,.2,5],[1.1,-.15,.16,6],[-.4,.5,.12,7],[.55,.55,.13,8],[-.05,-.42,.12,9],[-1.25,-.1,.1,10]];
+    const cols=["#8a7d70","#a39282","#6f655c","#b8a48f","#94877a"];let s="";
+    R.forEach((q,i)=>{s+=`<path transform="translate(${f(q[0]*r)} ${f(q[1]*r)})" d="${rockPath(q[2]*r,q[3]*3.7)}" fill="${cols[i%5]}"/>`;});
+    return s+`<g transform="translate(${f(.3*r)} ${f(-.05*r)})">${face(.3*r)}</g>`;}
+  }
+  // generic moon / small body
+  return base+crater(-.35,-.35,.18)+crater(.45,.2,.13)+sh+face(r);
+}
+
+/* ================= GAEILGE ================= */
+const GA={
+ sun:{n:"An Ghrian",s:"an Ghrian",k:"Ár réalta",
+  f:["Is réalta í an Ghrian, díreach cosúil leis na réaltaí a fheiceann tú san oíche. Breathnaíonn sí níos mó mar go bhfuil sí i bhfad níos gaire dúinn.",
+     "Tá sí chomh mór sin go bhféadfadh thart ar 1.3 milliún Domhan dul isteach inti!",
+     "Tógann solas na Gréine thart ar 8 nóiméad le teacht chomh fada leis an Domhan.",
+     "Ná breathnaigh go díreach ar an nGrian riamh, fiú le spéaclaí gréine. Is féidir léi do shúile a ghortú."],
+  st:["Sa lár ar fad","Bheadh 109 Domhan trasna uirthi","Thart ar 5,500°C ar an taobh amuigh","Thart ar 27 dár laethanta"],
+  z:"D'fhéadfadh thart ar 109 Domhan líne a dhéanamh trasna na Gréine. Is é an Domhan an ponc beag sin!"},
+ mercury:{n:"Mearcair",s:"Mearcair",k:"An ceann sciobtha",
+  f:["Téann Mearcair timpeall na Gréine in 88 lá amháin. Is é an pláinéad is sciobtha é!",
+     "Is é an pláinéad is lú é, beagán níos mó ná ár nGealach.",
+     "Níl beagnach aon aer air, mar sin bíonn na laethanta ag fiuchadh agus na hoícheanta reoite.",
+     "Tá sé clúdaithe le cráitéir, díreach cosúil lenár nGealach."],
+  st:["1ú","88 dár laethanta","59 dár laethanta","Níl ceann ar bith","430°C sa lá, −180°C san oíche","Thart ar 60 bliain"],
+  z:"Tá Mearcair beagán níos mó ná trian chomh leathan leis an Domhan."},
+ venus:{n:"Véineas",s:"Véineas",k:"An ceann te",
+  f:["Is é Véineas an pláinéad is teo, níos teo fiú ná Mearcair. Coinníonn a scamaill thiubha an teas istigh cosúil le cuilt mhór.",
+     "Casann sé ar gcúl, mar sin éiríonn an Ghrian san iarthar!",
+     "Casann Véineas chomh mall sin go dtógann casadh amháin níos faide ná bliain iomlán ar Véineas.",
+     "Is é an pláinéad is gile inár spéir é. Bí ag faire ar 'réalta' an-gheal díreach tar éis luí na gréine nó roimh éirí na gréine."],
+  st:["2ú","225 dár laethanta","243 dár laethanta (ar gcúl!)","Níl ceann ar bith","Thart ar 465°C","Thart ar 110 bliain"],
+  z:"Tá Véineas beagnach ar an méid céanna leis an Domhan. Is cosúil le cúpla iad!"},
+ earth:{n:"An Domhan",s:"an Domhan",k:"Ár mbaile",
+  f:["Is é an Domhan an t-aon áit a bhfuil a fhios againn go bhfuil rudaí beo ann: plandaí, ainmhithe agus tusa!",
+     "Tá thart ar 70% den Domhan clúdaithe le huisce.",
+     "Tá Gealach amháin aige, a tharraingíonn ar an bhfarraige chun taoidí a dhéanamh.",
+     "Tá sé díreach an fad ceart ón nGrian: níl sé róthe ná rófhuar."],
+  st:["3ú","365 lá","24 uair an chloig","1","Thart ar 15°C ar an meán","Thart ar 150 bliain"],
+  z:"Tá ár nGealach thart ar cheathrú chomh leathan leis an Domhan."},
+ mars:{n:"Mars",s:"Mars",k:"An pláinéad dearg",
+  f:["Tá Mars dearg mar go bhfuil a dheannach meirgeach, cosúil le seanrothar a fágadh amuigh sa bháisteach.",
+     "Tá an bolcán is airde sa ghrianchóras air, Olympus Mons. Tá sé thart ar 2½ uair níos airde ná Sliabh Everest!",
+     "Tá róbait ag tiomáint timpeall ar Mhars faoi láthair, ag glacadh grianghraf agus ag déanamh staidéir ar charraigeacha.",
+     "Tá dhá ghealach bheaga chnapánacha aige darb ainm Phobos agus Deimos."],
+  st:["4ú","687 dár laethanta","24 uair an chloig 37 nóiméad","2","Thart ar −60°C ar an meán","Thart ar 230 bliain"],
+  z:"Tá Mars thart ar leath chomh leathan leis an Domhan."},
+ jupiter:{n:"Iúpatar",s:"Iúpatar",k:"An fathach",
+  f:["Is é Iúpatar an pláinéad is mó. D'fhéadfadh níos mó ná 1,300 Domhan dul isteach ann!",
+     "Stoirm is ea an Spota Mór Dearg atá níos mó ná an Domhan. Tá sí ag casadh timpeall leis na céadta bliain.",
+     "Is fathach gáis é, mar sin níl talamh ar bith le seasamh air.",
+     "Casann sé an-tapa. Níl lá ar Iúpatar ach thart ar 10 uair an chloig."],
+  st:["5ú","Thart ar 12 dár mblianta","Thart ar 10 uair an chloig","115 agus tuilleadh!","Thart ar −110°C ag barr na scamall","Thart ar 790 bliain"],
+  z:"D'fhéadfadh thart ar 11 Domhan líne a dhéanamh trasna Iúpatair."},
+ saturn:{n:"Satarn",s:"Satarn",k:"An ceann le fáinní",
+  f:["Tá fáinní Shatairn déanta de bhilliúin píosaí oighir agus carraige. Tá cuid acu chomh beag le gaineamh, agus cuid eile chomh mór le teach!",
+     "Tá Satarn chomh héadrom sin dá mhéid go bhféadfadh sé snámh i bhfolcadán ollmhór!",
+     "Tá níos mó gealaí aige ná pláinéad ar bith eile: 292 agus tuilleadh!",
+     "Tá lochanna agus aibhneacha ar a ghealach is mó, Tíotán, ach tá breosla leachtach iontu in áit uisce."],
+  st:["6ú","Thart ar 29 dár mblianta","Thart ar 10½ uair an chloig","292 agus tuilleadh!","Thart ar −140°C","Thart ar 1,450 bliain"],
+  z:"D'fhéadfadh thart ar 9 Domhan líne a dhéanamh trasna Shatairn (gan a fháinní!)."},
+ uranus:{n:"Úránas",s:"Úránas",k:"An ceann ar a thaobh",
+  f:["Tá Úránas iompaithe anonn ar a thaobh, mar sin rolálann sé timpeall na Gréine cosúil le liathróid.",
+     "Is é an pláinéad is fuaire é, síos go −224°C.",
+     "Tagann a dhath gorm-uaine ó ghás darb ainm meatán.",
+     "Tá fáinní air freisin, ach tá siad tanaí dorcha agus deacair le feiceáil."],
+  st:["7ú","84 dár mblianta","Thart ar 17 uair an chloig","29","Síos go −224°C","Thart ar 2,900 bliain"],
+  z:"D'fhéadfadh thart ar 4 Domhan líne a dhéanamh trasna Úránais."},
+ neptune:{n:"Neiptiún",s:"Neiptiún",k:"An ceann gaofar",
+  f:["Is é Neiptiún an pláinéad is gaofaire. Séideann a ghaoth níos tapúla ná scairdeitleán, os cionn 2,000 km san uair!",
+     "Tá sé chomh fada sin uainn go maireann bliain amháin ar Neiptiún 165 dár mblianta.",
+     "D'oibrigh eolaithe amach cá raibh Neiptiún le matamaitic, sular chonaic aon duine é trí theileascóp!",
+     "Téann a ghealach is mó, Tríotón, timpeall an bealach mícheart."],
+  st:["8ú","165 dár mblianta","Thart ar 16 uair an chloig","16","Thart ar −200°C","Thart ar 4,600 bliain"],
+  z:"D'fhéadfadh beagnach 4 Domhan líne a dhéanamh trasna Neiptiúin."},
+ ceres:{n:"Céires",s:"Céires",k:"An ceann is mó sa chrios",
+  f:["Is é Céires an rud is mó sa chrios astaróideach, agus an t-aon abhaphláinéad atá ina chónaí ann.",
+     "Chonacthas é i bhfad siar in 1801, i bhfad roimh aon abhaphláinéad eile.",
+     "Thug spásárthach darb ainm Dawn cuairt air in 2015 agus fuair sé paistí bána lonracha salainn.",
+     "Ceapann eolaithe go mb'fhéidir go bhfuil uisce goirt i bhfolach faoin talamh."],
+  st:["Sa chrios astaróideach","Thart ar 4½ dár mblianta","Thart ar 9 uair an chloig","Níl ceann ar bith","Thart ar −105°C","Thart ar 420 bliain"],
+  z:"D'fhéadfadh thart ar 13 Céires líne a dhéanamh trasna an Domhain!"},
+ pluto:{n:"Plútón",s:"Plútón",k:"An t-abhaphláinéad cáiliúil",
+  f:["Tugadh an 9ú pláinéad ar Phlútón tráth. Anois tugann eolaithe abhaphláinéad air mar go bhfuil sé chomh beag.",
+     "Tá cruth croí ollmhór déanta d'oighear ar a dhromchla!",
+     "Tá Plútón níos lú ná ár nGealach.",
+     "Tá 5 ghealach aige. Tá an ceann is mó, Carón, thart ar leath chomh mór le Plútón."],
+  st:["Taobh thall de Neiptiún","248 dár mblianta","Thart ar 6 dár laethanta","5","Thart ar −230°C","Thart ar 6,000 bliain"],
+  z:"Tá Plútón níos lú ná cúigiú chomh leathan leis an Domhan."},
+ haumea:{n:"Haumea",s:"Haumea",k:"An liathróid rugbaí",
+  f:["Casann Haumea chomh tapa sin go bhfuil sé sínte amach i gcruth liathróid rugbaí bhrúite!",
+     "Níl lá iomlán ann ach thart ar 4 uair an chloig.",
+     "Tá a fháinne féin aige, beagáinín cosúil le Satarn.",
+     "Tá sé ainmnithe as bandia ó Haváí, agus tá a dhá ghealach ainmnithe as a hiníonacha."],
+  st:["Taobh thall de Neiptiún","Thart ar 284 dár mblianta","Thart ar 4 uair an chloig","2","Thart ar −240°C","Thart ar 6,500 bliain"],
+  z:"Tá an taobh is faide de Haumea thart ar séú chomh leathan leis an Domhan."},
+ makemake:{n:"Makemake",s:"Makemake",k:"Abhaphláinéad na Cásca",
+  f:["Aimsíodh Makemake díreach tar éis na Cásca in 2005, mar sin thug na heolaithe 'Coinín na Cásca' mar leasainm air!",
+     "Tagann a ainm ó dhia ar Rapa Nui, an t-oileán leis na cloigne móra cloiche.",
+     "Tá sé donnrua agus clúdaithe le gás reoite.",
+     "Tá gealach bheag dhorcha amháin aige."],
+  st:["Taobh thall de Neiptiún","Thart ar 305 dár mblianta","Thart ar 23 uair an chloig","1","Thart ar −240°C","Thart ar 6,900 bliain"],
+  z:"D'fhéadfadh thart ar 9 Makemake líne a dhéanamh trasna an Domhain."},
+ eris:{n:"Eris",s:"Eris",k:"An cúpla i bhfad i gcéin",
+  f:["Tá Eris beagnach díreach ar an méid céanna le Plútón, ach tá sé níos troime.",
+     "Nuair a aimsíodh Eris, chinn eolaithe gur abhaphláinéad ba chóir a thabhairt ar Phlútón.",
+     "Faoi láthair tá sé beagnach trí huaire níos faide ón nGrian ná Plútón.",
+     "Tá gealach amháin aige darb ainm Dysnomia."],
+  st:["I bhfad taobh thall de Neiptiún","Thart ar 560 dár mblianta","Thart ar 16 dár laethanta","1","Thart ar −240°C","Thart ar 10,000 bliain"],
+  z:"Tá Eris thart ar cúigiú chomh leathan leis an Domhan, beagnach mar an gcéanna le Plútón."},
+ belt:{n:"An Crios Astaróideach",s:"an crios astaróideach",sn:"Astaróidí",lab:"Crios astaróideach",k:"Carraigeacha spáis gan áireamh",
+  f:["Fáinne mór carraigeacha is ea an crios astaróideach a théann timpeall na Gréine, idir Mars agus Iúpatar.",
+     "Is fuílleach iad na carraigeacha ón am a raibh na pláinéid á ndéanamh, na billiúin bliain ó shin.",
+     "Tá na milliúin astaróidí ann. Tá cuid acu chomh beag le méaróga, agus cuid eile na céadta ciliméadar ar leithead.",
+     "Tá siad chomh scaipthe sin gur féidir le spásárthaí eitilt tríd gan bualadh in aon cheann acu!"],
+  st:["Idir Mars agus Iúpatar","Na milliúin!","An t-abhaphláinéad Céires","Thart ar 400 bliain"]},
+ moon:{n:"An Ghealach",s:"an Ghealach",k:"Cara an Domhain",
+  f:["Shiúil 12 spásaire ar an nGealach.",
+     "Níl gaoth ar bith ar an nGealach, mar sin tá a lorg coise fós ann!",
+     "Ní dhéanann an Ghealach a solas féin. Lonraíonn sí mar go bpreabann solas na gréine di.",
+     "D'fhéadfá léim thart ar 6 huaire níos airde ar an nGealach ná ar an Domhan."],
+  st:["Ag dul timpeall an Domhain","Thart ar 27 lá","120°C sa lá, −130°C san oíche","12 spásaire","Thart ar 5 mhí, gan stad"],
+  z:"Tá an Ghealach thart ar cheathrú chomh leathan leis an Domhan."},
+ phobos:{n:"Phobos",s:"Phobos",k:"Gealach sciobtha Mhars",
+  f:["Téann Phobos timpeall Mhars thart ar 3 huaire gach lá!","Tá sé cnapánach cosúil le práta agus níl sé ach thart ar 22 km trasna.","Tá sé ag druidim níos gaire do Mhars de réir a chéile. I gceann na milliún bliain d'fhéadfadh sé briseadh suas ina fháinne!"],
+  st:["Mars","Thart ar 8 uair an chloig","Thart ar 22 km"],z:"Tá Phobos chomh beag sin nach bhfuil ann ach ponc in aice lenár nGealach."},
+ deimos:{n:"Deimos",s:"Deimos",k:"Gealach bheag Mhars",
+  f:["Níl Deimos ach thart ar 12 km trasna. D'fhéadfá siúl trasna air i gcúpla uair an chloig!","Ó Mhars, breathnaíonn Deimos níos cosúla le réalta gheal ná le gealach.","Cosúil le Phobos, tá sé cnapánach agus clúdaithe le deannach."],
+  st:["Mars","Thart ar 30 uair an chloig","Thart ar 12 km"],z:"Tá Deimos níos lú fós ná Phobos!"},
+ io:{n:"Io",s:"Io",k:"Gealach na mbolcán",
+  f:["Tá na céadta bolcán ar Io. Is í an áit is bolcánaí sa ghrianchóras í!","Scaoileann cuid de na bolcáin scairdeanna laibhe na ciliméadair suas sa spéir.","Tá sí buí agus oráiste agus breac, beagáinín cosúil le píotsa!"],
+  st:["Iúpatar","Thart ar 42 uair an chloig","Thart ar 3,600 km"],z:"Tá Io beagáinín níos mó ná ár nGealach."},
+ europa:{n:"Europa",s:"Europa",k:"Gealach an oighir",
+  f:["Tá Europa clúdaithe le hoighear, agus faoina bhun tá aigéan mór goirt.","B'fhéidir go bhfuil níos mó uisce aici ná in aigéin uile an Domhain le chéile!","Tá spásárthach darb ainm Europa Clipper ar a bealach le fáil amach an bhféadfadh aon rud maireachtáil ann."],
+  st:["Iúpatar","Thart ar 3½ lá","Thart ar 3,100 km"],z:"Tá Europa beagáinín níos lú ná ár nGealach."},
+ ganymede:{n:"Ganaiméid",s:"Ganaiméid",k:"An ghealach is mó",
+  f:["Is í Ganaiméid an ghealach is mó sa ghrianchóras ar fad!","Tá sí níos mó fiú ná an pláinéad Mearcair.","Is í an t-aon ghealach a bhfuil a réimse maighnéadach féin aici, cosúil le maighnéad ollmhór."],
+  st:["Iúpatar","Thart ar 7 lá","Thart ar 5,300 km"],z:"Tá Ganaiméid thart ar 1½ uair chomh leathan lenár nGealach."},
+ callisto:{n:"Callistó",s:"Callistó",k:"Gealach na gcráitéar",
+  f:["Tá níos mó cráitéar ar Challistó ná ar bheagnach áit ar bith eile sa ghrianchóras.","Tá a dromchla an-sean, thart ar 4 bhilliún bliain.","Tá sí thart ar an méid céanna leis an bpláinéad Mearcair."],
+  st:["Iúpatar","Thart ar 17 lá","Thart ar 4,800 km"],z:"Tá Callistó beagnach 1½ uair chomh leathan lenár nGealach."},
+ enceladus:{n:"Enceladus",s:"Enceladus",k:"Gealach na bhfuarán",
+  f:["Scaoileann Enceladus scairdeanna ollmhóra uisce agus oighir amach sa spás!","Tá sí ar cheann de na rudaí is lonraí sa ghrianchóras, cosúil le sneachta úr.","Tá aigéan goirt i bhfolach faoina blaosc oighir."],
+  st:["Satarn","Thart ar 33 uair an chloig","Thart ar 500 km"],z:"Tá Enceladus thart ar 7 n-uaire níos cúinge ná ár nGealach."},
+ titan:{n:"Tíotán",s:"Tíotán",k:"An ghealach cheomhar",
+  f:["Is í Tíotán an t-aon ghealach a bhfuil spéir thiubh cheomhar aici, cosúil le ceo mór oráiste.","Tá lochanna agus aibhneacha uirthi, ach tá breosla leachtach iontu in áit uisce.","Tá róbat eitilte darb ainm Dragonfly á thógáil chun dul agus í a iniúchadh."],
+  st:["Satarn","Thart ar 16 lá","Thart ar 5,150 km"],z:"Tá Tíotán thart ar 1½ uair chomh leathan lenár nGealach."},
+ miranda:{n:"Miranda",s:"Miranda",k:"An ghealach bhreac",
+  f:["Breathnaíonn Miranda amhail is gur greamaíodh le chéile í ó phíosaí éagsúla, le claiseanna agus stríocaí aisteacha.","Tá aill ollmhór uirthi suas le 20 km ar airde, b'fhéidir an ceann is airde sa ghrianchóras!","Dá léimfeá den aill sin, bheifeá ag titim ar feadh thart ar 12 nóiméad!"],
+  st:["Úránas","Thart ar 34 uair an chloig","Thart ar 470 km"],z:"Tá Miranda thart ar 7 n-uaire níos cúinge ná ár nGealach."},
+ titania:{n:"Titania",s:"Titania",k:"Banríon na sióg",
+  f:["Is í Titania an ghealach is mó atá ag Úránas.","Tá sí ainmnithe as banríon na sióg i ndráma le Shakespeare.","Tá scoilteanna agus cainneoin ollmhóra ar a dromchla oighreata."],
+  st:["Úránas","Thart ar 9 lá","Thart ar 1,600 km"],z:"Tá Titania beagán níos lú ná leath chomh leathan lenár nGealach."},
+ oberon:{n:"Oberon",s:"Oberon",k:"Rí na sióg",
+  f:["Tá Oberon ainmnithe as rí na sióg sa dráma céanna le Shakespeare is atá Titania.","Is í an dara gealach is mó atá ag Úránas.","Tá sí clúdaithe le seanchráitéir, cuid acu le hurlár dorcha."],
+  st:["Úránas","Thart ar 13½ lá","Thart ar 1,500 km"],z:"Tá Oberon beagán níos lú ná leath chomh leathan lenár nGealach."},
+ triton:{n:"Tríotón",s:"Tríotón",k:"An ghealach a théann ar gcúl",
+  f:["Téann Tríotón timpeall Neiptiúin ar gcúl, sa treo eile ón mbealach a chasann Neiptiún.","Tá bolcáin oighir uirthi a scaoileann gás seaca amach.","Tá sí ar cheann de na háiteanna is fuaire a chonaiceamar riamh, thart ar −235°C."],
+  st:["Neiptiún","Thart ar 6 lá","Thart ar 2,700 km"],z:"Tá Tríotón thart ar trí cheathrú chomh leathan lenár nGealach."},
+ charon:{n:"Carón",s:"Carón",k:"Páirtnéir damhsa Plútón",
+  f:["Tá Carón leath chomh mór le Plútón, mar sin luascann siad timpeall a chéile cosúil le páirtnéirí damhsa.","Taispeánann Carón agus Plútón an aghaidh chéanna dá chéile i gcónaí.","Tá canán uirthi atá thart ar cheithre huaire níos faide ná an Grand Canyon!"],
+  st:["Plútón","Thart ar 6 lá","Thart ar 1,200 km"],z:"Tá Carón thart ar trian chomh leathan lenár nGealach."}
+};
+const LBL={"Where is it?":"Cá bhfuil sé?","How big?":"Cé chomh mór?","How hot?":"Cé chomh te?","One spin":"Casadh amháin","Order from the Sun":"Ord ón nGrian","One year":"Bliain amháin","Moons":"Gealaí","Temperature":"Teocht","Car trip from the Sun":"Turas cairr ón nGrian","Visitors":"Cuairteoirí","Car trip from Earth":"Turas cairr ón Domhan","How many rocks?":"Cé mhéad carraig?","Biggest thing in it":"An rud is mó ann","Goes round":"Téann sé timpeall","How wide?":"Cé chomh leathan?"};
+function lblGA(l){return l.indexOf("Trip round")===0?"Turas amháin timpeall":(LBL[l]||l);}
+const QUIZ_GA=["Aimsigh an réalta sa lár a thugann solas agus teas dúinn","Aimsigh an pláinéad is lú","Aimsigh an pláinéad is gaire don Ghrian","Aimsigh an pláinéad is teo","Aimsigh an pláinéad a chasann ar gcúl","Aimsigh ár bpláinéad baile","Aimsigh an pláinéad ina gcónaíonn plandaí agus ainmhithe","Aimsigh an Pláinéad Dearg","Aimsigh an pláinéad leis an mbolcán is airde","Aimsigh an pláinéad is mó","Aimsigh an pláinéad le stoirm ollmhór atá níos mó ná an Domhan","Aimsigh an pláinéad leis na fáinní móra cáiliúla","Aimsigh an pláinéad leis an líon is mó gealaí","Aimsigh an pláinéad a d'fhéadfadh snámh i bhfolcadán","Aimsigh an pláinéad a rolálann timpeall ar a thaobh","Aimsigh an pláinéad is fuaire","Aimsigh an pláinéad mór is faide ón nGrian (ní abhaphláinéad!)","Aimsigh an pláinéad is gaofaire","Aimsigh an fáinne carraigeacha spáis idir Mars agus Iúpatar","Aimsigh an t-abhaphláinéad le croí air","Aimsigh an t-abhaphláinéad atá i bhfolach sa chrios astaróideach","Aimsigh an t-abhaphláinéad atá cosúil le liathróid rugbaí","Aimsigh an t-abhaphláinéad a aimsíodh díreach tar éis na Cásca","Aimsigh an t-abhaphláinéad is faide ón nGrian","Aimsigh an ghealach is mó sa ghrianchóras ar fad","Aimsigh gealach mhór oráiste cheomhar Shatairn"];
+
+const T={
+ en:{title:"Our <span>Solar System</span>",pause:"Pause",play:"Play",slow:"Slow",normal:"Normal",fast:"Fast",music:"Music",sounds:"Sounds",talk:"Talk",lang:"Gaeilge",pass:"Passport",quiz:"Quiz!",
+  show:"Show:",names:"Names",moons:"Moons",dwarfs:"Dwarf planets",night:"Day & night",rocket:"Rocket",line:"Line up",
+  luSun:"With the Sun",luClose:"Planets only",scale:"Real distances?",back:"Back to orbits",
+  tipStart:"👆 Tap a planet to fly there!",fly:"🚀 3, 2, 1... off to {x}! (tap to skip)",
+  moonsOn:"🌙 Big moons are out! Tap one to say hi.",moonsOff:"🌙 Just our Moon now",dwOn:"🟤 The 5 dwarf planets are back!",dwOff:"🟤 Dwarf planets hidden",
+  rkOn:"🚀 Rocket trips are on!",rkOff:"🚀 Rocket parked. Tapping opens facts straight away.",nightOn:"🌗 The side facing away from the Sun is night time!",nightOff:"🌗 Day and night shading off",
+  noVoice:"No Irish voice on this device, so reading aloud is off in Gaeilge.",
+  lucap1:"Real sizes, side by side! (The distances between them aren't to scale.)",lucap2:"Real sizes without the Sun. Jupiter is the giant! Earth is the little blue one.",here:"You are here! 📍",
+  funFacts:"🌟 Fun facts",quick:"📋 Quick facts",meet:"🌙 Meet the moons",size:"📏 Size check",weigh:"⚖️ How much would I weigh?",old:"🎂 How old would I be?",read:"Read it to me",backTo:"⬅️ Back to {x}",
+  kgEarth:"kg on Earth",ageA:"I'm",ageB:"on Earth",ourMoon:"Our Moon",
+  q:"Question {i} of {n}",qhint:"Tap it in space or down below 👇",yes:"⭐ Yes! ",got:"✅ You got it! ",thats:"That's {x}!",oops:"Oops, that's {x}. Try again!",glow:"That's {x}. Look for the glowing one! ✨",
+  hear:"🔊 Hear it",skip:"⏭️ Skip",stop:"✋ Stop quiz",end1:"🏆 Space champion!",end2:"🎉 Brilliant!",end3:"🚀 Great try!",endT:"You got {s} out of {n} right first time!",endMore:" Explore the planets and have another go.",again:"🎯 Play again",explore:"🔭 Explore",
+  passT:"🛂 My Space Passport",passC:"{a} of {b} stamps collected",passH:"Visit a place to get its stamp. Turn on Moons and Dwarf planets to reach them all!",reset:"Start again",sure:"Sure? Tap again",close:"Done",newStamp:"New stamp: {x}!",allDone:"🏆 You've visited everywhere! You're a real space explorer!",visited:"Visited",notYet:"Not yet",
+  talkHi:"Okay! Tap a planet and I'll tell you all about it.",
+  scaleHTML:`<h2>🤔 Is this the real size?</h2><p>Not quite! Space is so enormous that the real thing would never fit on a screen. We've squished everything closer together and made the small things bigger so you can see them. Here's a way to picture the real thing:</p><ul><li><span class="em">⚽</span><span>Imagine the Sun is the size of a <b>football</b>.</span></li><li><span class="em">🌍</span><span>Earth would be a tiny <b>peppercorn</b>, about <b>24 metres</b> away. That's about two double-decker buses long!</span></li><li><span class="em">🔮</span><span>Jupiter, the biggest planet, would be a <b>marble</b> about <b>120 metres</b> away.</span></li><li><span class="em">🫛</span><span>Neptune would be a <b>pea</b> about <b>700 metres</b> away. That's about a 10-minute walk!</span></li><li><span class="em">🪨</span><span>The asteroid belt isn't really packed tight with rocks. They're so spread out that spacecraft fly straight through!</span></li><li><span class="em">🐌</span><span>The far-away planets really move very slowly. We've sped them up so you can watch them go round.</span></li></ul><div class="mbtns"><button class="btn yellow" data-close>Wow, got it!</button></div>`},
+ ga:{title:"Ár <span>gCóras Gréine</span>",pause:"Sos",play:"Seinn",slow:"Mall",normal:"Gnáth",fast:"Tapa",music:"Ceol",sounds:"Fuaimeanna",talk:"Caint",lang:"English",pass:"Pas",quiz:"Tráth na gCeist!",
+  show:"Taispeáin:",names:"Ainmneacha",moons:"Gealaí",dwarfs:"Abhaphláinéid",night:"Lá is oíche",rocket:"Roicéad",line:"I líne",
+  luSun:"Leis an nGrian",luClose:"Pláinéid amháin",scale:"Fíorfhaid?",back:"Ar ais go dtí na fithisí",
+  tipStart:"👆 Brúigh ar phláinéad le heitilt ann!",fly:"🚀 3, 2, 1... ar aghaidh linn go dtí {x}! (brúigh le scipeáil)",
+  moonsOn:"🌙 Tá na gealaí móra amuigh! Brúigh ar cheann acu.",moonsOff:"🌙 Níl ann ach ár nGealach anois",dwOn:"🟤 Tá na 5 abhaphláinéad ar ais!",dwOff:"🟤 Abhaphláinéid i bhfolach",
+  rkOn:"🚀 Tá turais roicéid ar siúl!",rkOff:"🚀 Roicéad páirceáilte. Osclaíonn na fíricí láithreach.",nightOn:"🌗 Is oíche é ar an taobh nach bhfuil ag féachaint ar an nGrian!",nightOff:"🌗 Scáthú lae is oíche múchta",
+  noVoice:"Níl guth Gaeilge ar an ngléas seo, mar sin níl léamh os ard ar fáil i nGaeilge.",
+  lucap1:"Fíormhéideanna, taobh le taobh! (Níl na faid eatarthu de réir scála.)",lucap2:"Fíormhéideanna gan an Ghrian. Is é Iúpatar an fathach! Is é an Domhan an ceann beag gorm.",here:"Tá tú anseo! 📍",
+  funFacts:"🌟 Fíricí spraíúla",quick:"📋 Fíricí tapa",meet:"🌙 Na gealaí",size:"📏 Cé chomh mór?",weigh:"⚖️ Cén meáchan a bheadh orm?",old:"🎂 Cén aois a bheinn?",read:"Léigh dom é",backTo:"⬅️ Ar ais chuig {x}",
+  kgEarth:"kg ar an Domhan",ageA:"Aois ar an Domhan:",ageB:"",ourMoon:"Ár nGealach",
+  q:"Ceist {i} as {n}",qhint:"Brúigh air sa spás nó thíos 👇",yes:"⭐ Sea! ",got:"✅ Fuair tú é! ",thats:"Sin {x}!",oops:"Úps, sin {x}. Bain triail eile as!",glow:"Sin {x}. Bí ag faire ar an gceann atá ag lonrú! ✨",
+  hear:"🔊 Éist",skip:"⏭️ Scipeáil",stop:"✋ Stop",end1:"🏆 Curadh an spáis!",end2:"🎉 Ar fheabhas!",end3:"🚀 Iarracht mhaith!",endT:"Fuair tú {s} as {n} ceart ar an gcéad iarracht!",endMore:" Déan iniúchadh ar na pláinéid agus bain triail eile as.",again:"🎯 Imir arís",explore:"🔭 Iniúchadh",
+  passT:"🛂 Mo Phas Spáis",passC:"{a} as {b} stampa bailithe",passH:"Tabhair cuairt ar áit le stampa a fháil. Cas air Gealaí agus Abhaphláinéid le teacht orthu ar fad!",reset:"Tosaigh arís",sure:"Cinnte? Brúigh arís",close:"Críochnaithe",newStamp:"Stampa nua: {x}!",allDone:"🏆 Thug tú cuairt ar gach áit! Is taiscéalaí spáis ceart thú!",visited:"Cuairt tugtha",notYet:"Fós le déanamh",
+  talkHi:"Ceart go leor! Brúigh ar phláinéad agus inseoidh mé duit faoi.",
+  scaleHTML:`<h2>🤔 An fíormhéid é seo?</h2><p>Ní hea go díreach! Tá an spás chomh hollmhór sin nach luífeadh an rud ceart ar scáileán riamh. Bhrúamar gach rud níos gaire dá chéile agus rinneamar na rudaí beaga níos mó le go bhfeicfeá iad. Seo bealach leis an bhfíor-rud a shamhlú:</p><ul><li><span class="em">⚽</span><span>Samhlaigh go bhfuil an Ghrian chomh mór le <b>liathróid peile</b>.</span></li><li><span class="em">🌍</span><span>Bheadh an Domhan ina <b>ghráinne piobair</b> beag bídeach, thart ar <b>24 méadar</b> uaithi. Sin fad dhá bhus dhá urlár, beagnach!</span></li><li><span class="em">🔮</span><span>Bheadh Iúpatar, an pláinéad is mó, ina <b>mhirlín</b> thart ar <b>120 méadar</b> uaithi.</span></li><li><span class="em">🫛</span><span>Bheadh Neiptiún ina <b>phis</b> thart ar <b>700 méadar</b> uaithi. Sin siúlóid thart ar 10 nóiméad!</span></li><li><span class="em">🪨</span><span>Níl an crios astaróideach pacáilte go dlúth le carraigeacha i ndáiríre. Tá siad chomh scaipthe sin go n-eitlíonn spásárthaí díreach tríd!</span></li><li><span class="em">🐌</span><span>Gluaiseann na pláinéid i bhfad uainn an-mhall i ndáiríre. Bhrostaíomar iad anseo le go bhfeicfeá ag dul timpeall iad.</span></li></ul><div class="mbtns"><button class="btn yellow" data-close>Iontach, tuigim!</button></div>`}
+};
+let lang="en";try{lang=localStorage.getItem("ss_lang")==="ga"?"ga":"en";}catch(e){}
+function t(k,o){let s=T[lang][k];if(s===undefined)s=T.en[k];if(s===undefined)s=k;if(o)for(const x in o)s=s.split("{"+x+"}").join(o[x]);return s;}
+function N(id){return lang==="ga"&&GA[id]?GA[id].n:B[id].name;}
+function SH(id){return lang==="ga"&&GA[id]?GA[id].s:B[id].short;}
+function label(id){if(lang==="ga"&&GA[id])return GA[id].lab||GA[id].n;return B[id].name.replace("The ","");}
+function stripName(id){if(lang==="ga"&&GA[id])return GA[id].sn||GA[id].n;return B[id].name.replace("The ","").replace("Asteroid Belt","Asteroids");}
+function info(id){const b=B[id];if(lang!=="ga"||!GA[id])return b;const g=GA[id];
+  return Object.assign({},b,{name:g.n,short:g.s,nick:g.k,facts:b.facts.map((x,i)=>[x[0],g.f[i]||x[1]]),stats:b.stats.map((x,i)=>[x[0],lblGA(x[1]),g.st[i]||x[2]]),size:g.z||b.size});}
+
+/* ================= STATE ================= */
+const stage=$("#stage"),svg=$("#sys"),card=$("#card");
+const speeds=[[.3,"🐢","slow"],[1,"🚶","normal"],[4,"🚀","fast"]];
+let speedI=matchMedia("(prefers-reduced-motion: reduce)").matches?0:1,paused=false,sound=true,talk=false;
+let showMoons=false,showDwarfs=true,rocketsOn=true,nightOn=true,lineup=0;
+let cur=null,nodes={},geo={},S=1,sunR=34,orbitIds=[],moonIds=[],rockEls=[],nightEls={};
+const ang={};for(const id in B)ang[id]=Math.random()*Math.PI*2;
+let weight=30,age=7,tipT=null,tipFirst=true,lastXY=[innerWidth/2,innerHeight/2];
+const quiz={on:false,list:[],i:0,stars:0,tries:0,locked:false};
+const pos={};
+const ROCKS=[];(function(){const n=Math.min(200,Math.max(110,Math.round(innerWidth/7)));for(let i=0;i<n;i++)ROCKS.push({a:Math.random()*6.283,u:(Math.random()+Math.random()-1),s:.6+Math.random()*1.7,seed:Math.random()*100,c:["#8a7d70","#a39282","#6f655c","#b8a48f","#94877a"][i%5],w:.85+Math.random()*.3});})();
+const PASS=["sun","mercury","venus","earth","moon","mars","belt","ceres","jupiter","saturn","uranus","neptune","pluto","haumea","makemake","eris","phobos","deimos","io","europa","ganymede","callisto","enceladus","titan","miranda","titania","oberon","triton","charon"];
+let stamps={};try{stamps=JSON.parse(localStorage.getItem("ss_stamps")||"{}")||{};}catch(e){stamps={};}
+function saveStamps(){try{localStorage.setItem("ss_stamps",JSON.stringify(stamps));}catch(e){}}
+document.getElementById("gdefs").insertAdjacentHTML("beforeend",`<linearGradient id="nightg" x1="0" y1="0" x2="1" y2="0"><stop offset=".44" stop-color="#05061c" stop-opacity="0"/><stop offset=".62" stop-color="#05061c" stop-opacity=".58"/><stop offset="1" stop-color="#05061c" stop-opacity=".72"/></linearGradient>`);
+
+function stripList(){return ["sun","mercury","venus","earth","moon","mars","belt"].concat(showDwarfs?["ceres"]:[],["jupiter","saturn","uranus","neptune"],showDwarfs?KUIPER:[]);}
+function isVisible(id){if(id==="belt"||id==="sun"||id==="moon")return true;const b=B[id];if(!b)return false;
+  if(b.kind==="dwarf")return showDwarfs;if(b.kind==="moon")return showMoons&&isVisible(b.parent);return true;}
+function dispR(id){const b=B[id];if(id==="sun")return sunR;if(b.kind==="moon"){if(id==="moon")return Math.max(B.moon.r*S,3);return Math.max(1.8,Math.min(6.5,6.5*Math.sqrt(b.width/.413))*S);}return (b.r||5)*S;}
+function miniR(id){return id==="saturn"?9:id==="haumea"?10:id==="sun"?12:id==="belt"?14:id==="uranus"?12:15;}
+
+/* ================= BUILD (orbit view) ================= */
+function build(){
+  if(lineup){buildLineup();return;}
+  const rc=stage.getBoundingClientRect(),W=rc.width,H=rc.height;
+  if(W<10||H<10)return;
+  svg.setAttribute("viewBox",`${-W/2} ${-H/2} ${W} ${H}`);
+  S=Math.max(.5,Math.min(1.35,Math.min(W,H)/600));
+  const pad=14+26*S,mx=Math.max(60,W/2-pad),my=Math.max(60,H/2-pad);
+  const small=W<520;sunR=B.sun.r*S*(small?.72:1);const start=sunR+(small?12:20)*S;
+  const slots=[["mercury",1],["venus",1],["earth",1],["mars",1],["belt",1.5],["jupiter",1.2],["saturn",1.2],["uranus",1],["neptune",1]];
+  if(showDwarfs)KUIPER.forEach(k=>slots.push([k,small?.55:.75]));
+  const total=slots.reduce((a,s)=>a+s[1],0),first=slots[0][1]/2,lastw=slots[slots.length-1][1]/2,span=total-first-lastw;
+  let cum=0;geo={};
+  slots.forEach(([id,w])=>{const tt=(cum+w/2-first)/span;cum+=w;
+    geo[id]={rx:start+(mx-start)*tt,ry:start+(my-start)*tt};
+    if(id==="belt"){geo.belt.drx=(mx-start)*(w/span)*.42;geo.belt.dry=(my-start)*(w/span)*.42;}});
+  if(showDwarfs)geo.ceres={rx:geo.belt.rx,ry:geo.belt.ry};
+  orbitIds=PLANETS.concat(showDwarfs?["ceres"].concat(KUIPER):[]);
+  moonIds=["moon"];if(showMoons)for(const p in MOONS)if(p!=="earth"&&isVisible(p))moonIds=moonIds.concat(MOONS[p]);
+
+  let h="";
+  orbitIds.forEach(id=>{if(id==="ceres")return;h+=`<ellipse class="orbit${B[id].kind==="dwarf"?" dwarf":""}" rx="${f(geo[id].rx)}" ry="${f(geo[id].ry)}"/>`;});
+  const gb=geo.belt;let rocks="";
+  ROCKS.forEach(r=>{rocks+=`<path class="rock" d="${rockPath(r.s*Math.max(.8,S),r.seed)}" fill="${r.c}"/>`;});
+  const la=-2.35;
+  h+=`<g class="body" data-id="belt"><ellipse class="belt-hit" rx="${f(gb.rx)}" ry="${f(gb.ry)}" stroke-width="${f(gb.drx+gb.dry+6)}"/><g class="art">${rocks}</g><text class="label" x="${f(gb.rx*Math.cos(la))}" y="${f(gb.ry*Math.sin(la))}" font-size="${f(11+2*S)}">${label("belt")}</text></g>`;
+  const fs=small?11:f(12+3*S);
+  const night=(id,r)=>nightOn?`<g class="night">${id==="haumea"?`<ellipse rx="${f(1.35*r)}" ry="${f(.78*r)}" fill="url(#nightg)"/>`:`<circle r="${f(r*1.01)}" fill="url(#nightg)"/>`}</g>`:"";
+  const group=(id,r,hit,lab,sub)=>`<g class="body" data-id="${id}"><g class="art">${art(id,r)}${id!=="sun"?night(id,r):""}</g><circle class="hit" r="${f(hit)}"/>${lab?`<text class="label" y="${f(lab)}" font-size="${fs}">${label(id)}</text>`:""}${sub?`<text class="label sub" y="${f(lab+fs*1.05)}" font-size="${f(fs*.78)}">${sub}</text>`:""}</g>`;
+  h+=group("sun",sunR,sunR*1.2,sunR*1.15+16*S);
+  orbitIds.forEach(id=>{const r=dispR(id);const wide=id==="saturn"?2.2:id==="haumea"?1.4:1;
+    h+=group(id,r,Math.max(r*1.5*wide,16),(id==="saturn"?r*.95:r)+(small?9:12+3*S),small?"":"🌙 "+B[id].moons);});
+  moonIds.forEach(id=>{const r=dispR(id);h+=group(id,r,Math.max(r*1.9,8),0);});
+  h+=`<g id="trail"></g><g id="rocket" style="display:none"><g class="flame"><path d="M-13 -4.5 L-27 0 L-13 4.5Z" fill="#ff7b1c"/><path d="M-13 -2.6 L-21 0 L-13 2.6Z" fill="#ffd23f"/></g><path d="M-14 -6 L-21 -12 L-6 -6Z" fill="#e63946"/><path d="M-14 6 L-21 12 L-6 6Z" fill="#e63946"/><path d="M-14 -6 L8 -6 Q18 -6 23 0 Q18 6 8 6 L-14 6Z" fill="#fff"/><path d="M14 -5.2 Q19 -4 23 0 Q19 4 14 5.2Z" fill="#e63946"/><circle cx="3" r="3.3" fill="#4cc9f0" stroke="#3a3391" stroke-width="1.6"/></g>`;
+  svg.innerHTML=h;
+  nodes={};nightEls={};svg.querySelectorAll(".body").forEach(g=>{nodes[g.dataset.id]=g;const n=g.querySelector(".night");if(n)nightEls[g.dataset.id]=n;});
+  rockEls=[...svg.querySelectorAll(".rock")];
+  markSel();if(quiz.on&&quiz.tries>=2){const w=QUIZ[quiz.list[quiz.i]][1];if(nodes[w])nodes[w].classList.add("hint");}
+  place();buildStrip();
+}
+function place(){
+  orbitIds.forEach(id=>{const g=geo[id];if(!g)return;const x=g.rx*Math.cos(ang[id]),y=g.ry*Math.sin(ang[id]);pos[id]=[x,y];if(nodes[id])nodes[id].setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)})`);});
+  const gb=geo.belt;if(gb)for(let i=0;i<rockEls.length;i++){const r=ROCKS[i];rockEls[i].setAttribute("transform",`translate(${((gb.rx+r.u*gb.drx)*Math.cos(r.a)).toFixed(1)} ${((gb.ry+r.u*gb.dry)*Math.sin(r.a)).toFixed(1)})`);}
+  moonIds.forEach(id=>{const b=B[id],p=pos[b.parent];if(!p||!nodes[id])return;const d=moonDist(id);const x=p[0]+d*Math.cos(ang[id]),y=p[1]+d*.85*Math.sin(ang[id]);pos[id]=[x,y];nodes[id].setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)})`);});
+  if(nightOn)for(const id in nightEls){const p=pos[id];if(p)nightEls[id].setAttribute("transform",`rotate(${(Math.atan2(p[1],p[0])*180/Math.PI).toFixed(1)})`);}
+}
+function moonDist(id){const b=B[id],R=dispR(b.parent);if(id==="moon")return R*1.9+5;
+  const k=MOONS[b.parent].indexOf(id),base=R*(b.parent==="saturn"?2.6:1.7)+4;return base+k*Math.max(6*S,R*.5);}
+function markSel(){
+  svg.querySelectorAll(".sel-ring").forEach(n=>n.remove());svg.querySelectorAll(".picked").forEach(n=>n.classList.remove("picked"));
+  if(!lineup){
+    if(cur==="belt"&&nodes.belt)nodes.belt.classList.add("picked");
+    else if(cur&&nodes[cur]){const r=cur==="sun"?sunR*1.25:cur==="saturn"?dispR("saturn")*2.5:cur==="haumea"?dispR("haumea")*2.1:Math.max(dispR(cur)*1.6,B[cur].kind==="moon"?6:10);
+      const c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("class","sel-ring");c.setAttribute("r",f(r));nodes[cur].insertBefore(c,nodes[cur].firstChild);}
+  }
+  document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("active",c.dataset.id===cur));
+}
+
+/* ================= LINE-UP VIEW ================= */
+function buildLineup(){
+  const rc=stage.getBoundingClientRect(),W=rc.width,H=rc.height;if(W<10||H<10)return;
+  svg.setAttribute("viewBox",`${-W/2} ${-H/2} ${W} ${H}`);
+  const horiz=W>=H*.9,L=horiz?W:H,C=horiz?H:W,withSun=lineup===1;
+  const ids=["mercury","venus","earth","mars"].concat(showDwarfs?["ceres"]:[],["jupiter","saturn","uranus","neptune"],showDwarfs?KUIPER:[]);
+  const ext=(id,r)=>horiz?2*r*(id==="saturn"?2.35:id==="haumea"?1.35:1):2*r*(id==="saturn"?1.15:1);
+  const topPad=horiz?0:56,pad=22;
+  let minSlot=horiz?64:28,Rs,sunSpan=0;
+  if(withSun&&horiz){Rs=Math.min(C*.42,L*.27);sunSpan=Rs*2+pad;}
+  else if(withSun){Rs=C*.62;sunSpan=Math.min(110,L*.2);}
+  else{Rs=(C*.5)*109/(2*11.2);}
+  let avail=L-2*pad-topPad-sunSpan-(horiz?0:58);
+  minSlot=Math.min(minSlot,avail/(ids.length+(horiz?0:4)));
+  for(let k=0;k<300;k++){const tot=ids.reduce((a,id)=>a+Math.max(ext(id,Rs*B[id].width/109),minSlot),0);if(tot<=avail||(withSun&&horiz)||(!horiz&&Rs*11.2/109<13))break;Rs*=.97;}
+  const sizes=ids.map(id=>Rs*B[id].width/109),slots=ids.map((id,i)=>Math.max(ext(id,sizes[i]),minSlot));
+  const tot=slots.reduce((a,b)=>a+b,0),gap=Math.min(40,Math.max(0,(avail-tot)/ids.length));
+  let h="",cursor=-L/2+pad+topPad+sunSpan+gap/2;
+  const crossC=horiz?-10:-W/2+W*.3;
+  const P=(along,cross)=>horiz?[along,cross]:[cross,along];
+  const item=(id,r,a,c,delay,extra)=>{const [x,y]=P(a,c);const rr=Math.max(r,1.3);
+    const lbl=horiz?`<text class="lulabel${id==="earth"?" here":""}" text-anchor="middle" y="${f(Math.max(rr,8)+(id==="saturn"?2:16))}" font-size="13">${label(id)}</text>${id==="earth"?`<text class="lulabel here" text-anchor="middle" y="${f(Math.max(rr,8)+32)}" font-size="12">${t("here")}</text>`:""}`
+      :`<text class="lulabel${id==="earth"?" here":""}" x="${f(Math.max(rr*(id==="saturn"?2.4:1),6)+10)}" y="4" font-size="13">${label(id)}${id==="earth"?"  "+t("here"):""}</text>`;
+    return `<g transform="translate(${f(x)} ${f(y)})"><g class="pop" style="animation-delay:${delay}s"><g class="body" data-id="${id}"><g class="art">${rr<4?`<circle r="${f(rr)}" fill="url(#g-${id})"/>`:art(id,rr)}</g><circle class="hit" r="${f(Math.max(rr*1.2,14))}"/>${lbl}${extra||""}</g></g></g>`;};
+  if(withSun&&horiz){const a=-L/2+pad+topPad+Rs,[x,y]=P(a,0);
+    h+=`<g transform="translate(${f(x)} ${f(y)})"><g class="pop"><g class="body" data-id="sun"><g class="art"><circle r="${f(Rs*1.12)}" fill="url(#sunglow)"/><circle r="${f(Rs)}" fill="url(#g-sun)"/>${face(Rs)}</g><text class="lulabel" text-anchor="middle" y="${f(Rs*.62)}" font-size="16">${label("sun")}</text></g></g></g>`;}
+  else if(withSun){const cyS=-H/2+topPad+sunSpan-Rs;
+    h+=`<g transform="translate(0 ${f(cyS)})"><g class="pop"><g class="body" data-id="sun"><g class="art"><circle r="${f(Rs*1.08)}" fill="url(#sunglow)"/><circle r="${f(Rs)}" fill="url(#g-sun)"/></g><text class="lulabel" text-anchor="middle" y="${f(Rs-22)}" font-size="16">${label("sun")} ☀️</text></g></g></g>`;}
+  ids.forEach((id,i)=>{const a=cursor+slots[i]/2;cursor+=slots[i]+gap;h+=item(id,sizes[i],a,crossC,(.15+i*.08).toFixed(2));});
+  svg.innerHTML=h;nodes={};nightEls={};svg.querySelectorAll(".body").forEach(g=>nodes[g.dataset.id]=g);rockEls=[];
+  $("#lucap").textContent=withSun?t("lucap1"):t("lucap2");
+  $("#luSun").classList.toggle("on",withSun);$("#luClose").classList.toggle("on",!withSun);
+  buildStrip();
+}
+function enterLineup(mode){lineup=mode;stage.classList.add("lumode");cancelRocket();if(quiz.on)stopQuiz();buildLineup();sweep(300,600,.4);}
+function exitLineup(){lineup=0;stage.classList.remove("lumode");build();sweep(600,300,.4);}
+
+/* ================= STRIP ================= */
+function buildStrip(){
+  const ids=stripList();
+  $("#strip").innerHTML=ids.map(id=>{const b=B[id];const r=id==="saturn"?8.5:id==="haumea"?8:id==="sun"?11:id==="uranus"?11:id==="belt"?13:(b.kind==="dwarf"||id==="moon"||id==="mercury")?10:14;
+    const mc=b.moons!==undefined?`<span class="mc">🌙 ${b.moons}</span>`:`<span class="mc">${stamps[id]?"✓":"&nbsp;"}</span>`;
+    return `<button class="chip${b.kind==="dwarf"?" dw":""}" data-id="${id}"><svg viewBox="-21 -21 42 42" aria-hidden="true">${art(id,r)}</svg>${stripName(id)}${mc}</button>`;}).join("");
+  markSel();
+}
+$("#strip").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;const r=c.getBoundingClientRect();lastXY=[r.left+r.width/2,r.top];tap(c.dataset.id);});
+
+/* ================= STARS ================= */
+const cv=$("#stars"),cx=cv.getContext("2d");let stars=[],shoot=null;
+function sizeStars(){const d=window.devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+"px";cv.style.height=innerHeight+"px";cx.setTransform(d,0,0,d,0,0);
+  stars=Array.from({length:Math.min(400,Math.round(innerWidth*innerHeight/4500))},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.4+.3,p:Math.random()*6.28,s:Math.random()*1.5+.4}));}
+function drawStars(tm,dt){
+  cx.clearRect(0,0,innerWidth,innerHeight);cx.fillStyle="#fff";
+  for(const s of stars){cx.globalAlpha=.3+.7*Math.abs(Math.sin(s.p+tm/1000*s.s));cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.fill();}
+  if(!shoot&&Math.random()<.0025)shoot={x:Math.random()*innerWidth*.7,y:Math.random()*innerHeight*.4,l:0};
+  if(shoot){shoot.l+=dt;const L=shoot.l,x=shoot.x+L*700,y=shoot.y+L*350;const g=cx.createLinearGradient(x,y,x-100,y-50);
+    g.addColorStop(0,`rgba(255,255,255,${Math.max(0,1-L)})`);g.addColorStop(1,"rgba(255,255,255,0)");cx.globalAlpha=1;cx.strokeStyle=g;cx.lineWidth=2;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-100,y-50);cx.stroke();if(L>1)shoot=null;}
+  cx.globalAlpha=1;
+}
+
+/* ================= ROCKET ================= */
+let rocket={on:false};const puffs=[];
+function targetPos(id,sx,sy){
+  let P,R;
+  if(id==="belt"){const g=geo.belt,a=Math.atan2(sy/g.ry,sx/g.rx);P=[g.rx*Math.cos(a),g.ry*Math.sin(a)];R=0;}
+  else if(id==="sun"){P=[0,0];R=sunR*1.35;}
+  else{P=pos[id]||[0,0];R=dispR(id)*(id==="saturn"?1.3:1.1)+5;}
+  const dx=P[0]-sx,dy=P[1]-sy,d=Math.hypot(dx,dy)||1;return [P[0]-dx/d*R,P[1]-dy/d*R];
+}
+function launch(id){
+  const from=rocket.on?[rocket.x,rocket.y]:(pos.earth||[0,0]).slice();
+  const to=targetPos(id,from[0],from[1]);
+  const dx=to[0]-from[0],dy=to[1]-from[1],d=Math.hypot(dx,dy)||1;
+  const bend=(Math.random()<.5?-1:1)*Math.min(140*S,d*.35);
+  rocket={on:true,id,sx:from[0],sy:from[1],cx:(from[0]+to[0])/2-dy/d*bend,cy:(from[1]+to[1])/2+dx/d*bend,t:0,dur:Math.min(3.2,1.2+d/450),x:from[0],y:from[1],h:Math.atan2(dy,dx),pt:0};
+  const el=document.getElementById("rocket");if(el)el.style.display="";
+  showTip(t("fly",{x:SH(id)}),0,true);sweep(220,700,.7);
+}
+function flyRocket(dt){
+  const el=document.getElementById("rocket");if(!rocket.on||!el)return;
+  rocket.t+=dt/rocket.dur;const tt=Math.min(1,rocket.t),e=tt<.5?2*tt*tt:1-Math.pow(-2*tt+2,2)/2;
+  const end=targetPos(rocket.id,rocket.sx,rocket.sy),u=1-e;
+  const x=u*u*rocket.sx+2*u*e*rocket.cx+e*e*end[0],y=u*u*rocket.sy+2*u*e*rocket.cy+e*e*end[1];
+  if(Math.hypot(x-rocket.x,y-rocket.y)>.05)rocket.h=Math.atan2(y-rocket.y,x-rocket.x);
+  rocket.x=x;rocket.y=y;
+  el.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(rocket.h*180/Math.PI).toFixed(1)}) scale(${f(Math.max(.6,.85*S))})`);
+  rocket.pt+=dt;if(rocket.pt>.035){rocket.pt=0;addPuff(x-Math.cos(rocket.h)*20*S,y-Math.sin(rocket.h)*20*S);}
+  if(tt>=1)finishRocket();
+}
+function finishRocket(){if(!rocket.on)return;rocket.on=false;const el=document.getElementById("rocket");if(el)el.style.display="none";
+  const end=targetPos(rocket.id,rocket.sx,rocket.sy);arrive(rocket.id,end[0],end[1]);}
+function addPuff(x,y){const tr=document.getElementById("trail");if(!tr)return;const c=document.createElementNS("http://www.w3.org/2000/svg","circle");c.setAttribute("cx",f(x));c.setAttribute("cy",f(y));c.setAttribute("fill","#fff");tr.appendChild(c);puffs.push({c,a:0});}
+function updPuffs(dt){for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.a+=dt;if(p.a>.9||!p.c.isConnected){p.c.remove();puffs.splice(i,1);continue;}p.c.setAttribute("r",f((1.5+p.a*7)*S));p.c.setAttribute("opacity",f(.6*(1-p.a/.9)));}}
+function arrive(id,x,y){
+  const m=svg.getScreenCTM();if(m){const p=new DOMPoint(x,y).matrixTransform(m);confetti(p.x,p.y,10);}
+  voice(id);hideTip();
+  setTimeout(()=>openCard(id),250);
+}
+function cancelRocket(){rocket.on=false;const el=document.getElementById("rocket");if(el)el.style.display="none";hideTip();}
+
+/* ================= LOOP ================= */
+let last=performance.now();const BASE=Math.PI*2/24;
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!lineup){
+    if(!paused){const sp=speeds[speedI][0];
+      orbitIds.forEach(id=>ang[id]+=dt*sp*BASE/Math.sqrt(B[id].period));
+      const rs=dt*sp*BASE/Math.sqrt(4.6);for(const r of ROCKS)r.a+=rs*r.w;
+      moonIds.forEach(id=>{const P=B[id].period;ang[id]+=Math.sign(P)*dt*sp*BASE*4*Math.min(2,Math.pow(27.3/Math.abs(P),.35));});
+    }
+    place();flyRocket(dt);updPuffs(dt);
+  }
+  drawStars(now,dt);
+  requestAnimationFrame(tick);
+}
+
+/* ================= SOUND, VOICES, MUSIC ================= */
+let ac=null;
+function actx(){ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume();return ac;}
+function tone(fr,dur,type,gain){if(!sound)return;try{const a=actx(),t0=a.currentTime;
+  fr.forEach((q,i)=>{const o=a.createOscillator(),g=a.createGain();o.type=type||"sine";o.frequency.value=q;const s=t0+i*dur;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(gain||.18,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+dur*1.8);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+dur*2);});}catch(e){}}
+function sweep(f1,f2,dur){if(!sound)return;try{const a=actx(),t0=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type="triangle";o.frequency.setValueAtTime(f1,t0);o.frequency.exponentialRampToValueAtTime(f2,t0+dur);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.12,t0+.05);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+.05);}catch(e){}}
+let noiseBuf=null;
+function voice(id){if(!sound)return;try{
+  const a=actx(),t0=a.currentTime;
+  const osc=(type,f0,f1,st,dur,g)=>{const o=a.createOscillator(),gg=a.createGain();o.type=type;o.frequency.setValueAtTime(f0,t0+st);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t0+st+dur);gg.gain.setValueAtTime(.0001,t0+st);gg.gain.exponentialRampToValueAtTime(g,t0+st+.02);gg.gain.exponentialRampToValueAtTime(.0001,t0+st+dur);o.connect(gg);gg.connect(a.destination);o.start(t0+st);o.stop(t0+st+dur+.05);return o;};
+  if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+  const noise=(st,dur,f0,f1,q,g)=>{const s=a.createBufferSource();s.buffer=noiseBuf;const bp=a.createBiquadFilter();bp.type="bandpass";bp.Q.value=q;bp.frequency.setValueAtTime(f0,t0+st);bp.frequency.exponentialRampToValueAtTime(f1,t0+st+dur);const gg=a.createGain();gg.gain.setValueAtTime(.0001,t0+st);gg.gain.exponentialRampToValueAtTime(g,t0+st+dur*.3);gg.gain.exponentialRampToValueAtTime(.0001,t0+st+dur);s.connect(bp);bp.connect(gg);gg.connect(a.destination);s.start(t0+st);s.stop(t0+st+dur+.05);};
+  switch(id){
+   case "sun":[262,330,392,523].forEach((q,i)=>osc("sine",q,0,i*.04,1.4,.08));break;
+   case "mercury":[0,1,2,3,4].forEach(i=>osc("square",1200+i*150,0,i*.06,.06,.04));break;
+   case "venus":osc("sawtooth",500,300,0,.6,.05);noise(0,.6,2000,4000,1,.06);break;
+   case "earth":osc("sine",1400,2200,0,.12,.1);osc("sine",1600,2600,.16,.12,.1);osc("sine",1300,1900,.34,.15,.08);break;
+   case "moon":osc("sine",660,0,0,.8,.08);osc("sine",990,0,.12,.8,.05);break;
+   case "mars":osc("sawtooth",90,60,0,.7,.08);noise(0,.7,250,120,2,.15);break;
+   case "jupiter":osc("sine",140,40,0,.9,.28);osc("triangle",70,35,0,.9,.1);break;
+   case "saturn":[0,1,2,3,4,5].forEach(i=>osc("sine",800+i*180,0,i*.07,.9,.05));break;
+   case "uranus":{const o=osc("triangle",320,0,0,.9,.12);const l=a.createOscillator(),lg=a.createGain();l.frequency.value=7;lg.gain.value=60;l.connect(lg);lg.connect(o.frequency);l.start(t0);l.stop(t0+.95);break;}
+   case "neptune":noise(0,1.3,300,1400,3,.3);break;
+   case "belt":for(let i=0;i<9;i++)noise(i*.06+Math.random()*.03,.05,3000,1500,2,.3);break;
+   case "pluto":osc("sine",1500,2000,0,.08,.08);osc("sine",1800,2400,.1,.08,.08);break;
+   case "ceres":osc("triangle",700,0,0,.15,.08);osc("triangle",900,0,.12,.2,.08);break;
+   case "haumea":[0,1,2,3,4,5,6,7].forEach(i=>osc("sine",i%2?900:600,0,i*.05,.05,.06));break;
+   case "makemake":osc("square",500,0,0,.08,.04);osc("square",660,0,.1,.08,.04);osc("square",880,0,.2,.15,.04);break;
+   case "eris":osc("sine",400,250,0,1,.08);break;
+   default:{const w=B[id].width||.2,q=Math.max(500,Math.min(1600,900/Math.sqrt(w*4+.05)));osc("sine",q,0,0,.5,.07);osc("sine",q*1.5,0,.08,.5,.04);}
+  }}catch(e){}}
+const music={on:false,timers:[],g:null};
+function midi(m){return 440*Math.pow(2,(m-69)/12);}
+function musicStart(){try{
+  const a=actx();music.on=true;
+  music.g=a.createGain();music.g.gain.setValueAtTime(.0001,a.currentTime);music.g.gain.exponentialRampToValueAtTime(.55,a.currentTime+2);music.g.connect(a.destination);
+  const dl=a.createDelay(1);dl.delayTime.value=.42;const fb=a.createGain();fb.gain.value=.45;dl.connect(fb);fb.connect(dl);const wet=a.createGain();wet.gain.value=.5;dl.connect(wet);wet.connect(music.g);
+  music.bus=a.createGain();music.bus.connect(music.g);music.bus.connect(dl);
+  const lp=a.createBiquadFilter();lp.type="lowpass";lp.frequency.value=900;lp.connect(music.bus);
+  const chords=[[48,55,59,64],[45,52,57,60],[41,48,52,57],[43,50,55,59]];let ci=0;
+  const pad=(fq,dur)=>{const t0=a.currentTime;[0,4].forEach((det,j)=>{const o=a.createOscillator(),g=a.createGain();o.type=j?"triangle":"sine";o.frequency.value=fq;o.detune.value=det;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.045,t0+2.2);g.gain.setValueAtTime(.045,t0+dur-2.4);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(lp);o.start(t0);o.stop(t0+dur+.1);});};
+  const playChord=()=>{if(!music.on)return;chords[ci%4].forEach(m=>pad(midi(m),7.5));ci++;};
+  playChord();music.timers.push(setInterval(playChord,6500));
+  const pent=[72,74,76,79,81,84,86,88];
+  const sparkle=()=>{if(!music.on)return;const t0=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type="sine";o.frequency.value=midi(pent[Math.floor(Math.random()*pent.length)]);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.035,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+1.6);o.connect(g);g.connect(music.bus);o.start(t0);o.stop(t0+1.7);
+    music.timers.push(setTimeout(sparkle,500+Math.random()*1500));};
+  music.timers.push(setTimeout(sparkle,1200));
+}catch(e){music.on=false;}}
+function musicStop(){music.on=false;music.timers.forEach(x=>{clearInterval(x);clearTimeout(x);});music.timers=[];
+  try{const a=actx(),g=music.g;if(g){g.gain.cancelScheduledValues(a.currentTime);g.gain.setValueAtTime(Math.max(g.gain.value,.0001),a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.8);setTimeout(()=>{try{g.disconnect();}catch(e){}},1000);}}catch(e){}music.g=null;}
+
+/* ================= SPEECH ================= */
+const hasSpeech="speechSynthesis" in window;
+function pickVoice(){if(!hasSpeech)return null;const vs=speechSynthesis.getVoices();
+  if(lang==="ga")return vs.find(v=>v.lang.toLowerCase().indexOf("ga")===0)||null;
+  return vs.find(v=>v.lang==="en-GB")||vs.find(v=>v.lang.indexOf("en")===0)||null;}
+function canSpeak(){return hasSpeech&&(lang==="en"||!!pickVoice());}
+if(hasSpeech)try{speechSynthesis.onvoiceschanged=()=>{updTalkBtn();};}catch(e){}
+function speak(txt){if(!canSpeak())return;try{speechSynthesis.cancel();const clean=txt.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,"").replace(/−/g,lang==="ga"?"lúide ":"minus ").replace(/°C/g,lang==="ga"?" céim":" degrees").replace(/½/g,lang==="ga"?" go leith":" and a half").replace(/\.\.\./g,", ").replace(/<[^>]+>/g," ");
+  const u=new SpeechSynthesisUtterance(clean);u.lang=lang==="ga"?"ga-IE":"en-GB";u.rate=.92;u.pitch=1.1;const v=pickVoice();if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+function hush(){if(hasSpeech)try{speechSynthesis.cancel()}catch(e){}}
+function updTalkBtn(){const b=$("#bTalk");b.style.display=hasSpeech?"":"none";if(talk&&!canSpeak()){talk=false;b.classList.remove("on");}b.style.opacity=canSpeak()?"":".45";}
+
+/* ================= TIP & TOASTS ================= */
+function showTip(txt,ms,clickable){const el=$("#tip");el.textContent=txt;el.classList.remove("gone");el.classList.toggle("click",!!clickable);clearTimeout(tipT);if(ms)tipT=setTimeout(hideTip,ms);}
+function hideTip(){$("#tip").classList.add("gone");$("#tip").classList.remove("click");}
+$("#tip").addEventListener("click",()=>{if(rocket.on)finishRocket();});
+let stT=null;
+function stampToast(id){const got=PASS.filter(x=>stamps[x]).length,el=$("#stoast");
+  el.innerHTML=`<span class="ring"><svg viewBox="-24 -24 48 48" aria-hidden="true">${art(id,miniR(id))}</svg></span><span>🛂 ${t("newStamp",{x:N(id)})}<br><span class="small">${got===PASS.length?t("allDone"):t("passC",{a:got,b:PASS.length})}</span></span>`;
+  el.classList.add("show");clearTimeout(stT);stT=setTimeout(()=>el.classList.remove("show"),2800);
+  if(sound)setTimeout(()=>tone([392,523,659,784],.08,"triangle",.12),300);
+  if(got===PASS.length)confetti(innerWidth/2,innerHeight/3,40);
+}
+
+/* ================= CARD ================= */
+function navList(id){const b=B[id];if(b.kind==="moon"&&id!=="moon")return [b.parent].concat(MOONS[b.parent]);return stripList();}
+function openCard(id,silent){
+  cur=id;const b=info(id);hideTip();
+  if(!silent&&PASS.includes(id)&&!stamps[id]){stamps[id]=new Date().toISOString().slice(0,10);saveStamps();updPassBtn();setTimeout(()=>stampToast(id),450);}
+  card.style.setProperty("--accent",b.accent);card.style.setProperty("--accentText",b.text);
+  const bigR=id==="saturn"?40:id==="haumea"?40:(id==="sun"||id==="uranus")?44:id==="belt"?52:56;
+  $("#cardTop").innerHTML=`<button class="iconbtn x" aria-label="✕">✕</button><button class="iconbtn prev" aria-label="‹">‹</button><button class="iconbtn next" aria-label="›">›</button>
+   <svg class="big" viewBox="-110 -75 220 150" aria-hidden="true">${art(id,bigR)}</svg><h2>${b.name}</h2><div class="nick">${b.nick}</div><br>${canSpeak()?`<button class="btn read"><span class="em">🔊</span> ${t("read")}</button>`:""}`;
+  let h=`<h3>${t("funFacts")}</h3><ul class="facts">${b.facts.map(x=>`<li><span class="em">${x[0]}</span><span>${x[1]}</span></li>`).join("")}</ul>`;
+  h+=`<h3>${t("quick")}</h3><div class="stats">${b.stats.map(s=>`<div class="tile"><div class="t"><span class="em">${s[0]}</span> ${s[1]}</div><div class="v">${s[2]}</div></div>`).join("")}</div>`;
+  if(MOONS[id]){const list=MOONS[id],extra=B[id].moons-list.length;
+    h+=`<h3>${t("meet")}</h3><div class="moonrow">${list.map(m=>`<button class="mchip" data-moon="${m}"><svg viewBox="-21 -21 42 42" aria-hidden="true">${art(m,13)}</svg>${label(m)}${stamps[m]?" ✓":""}</button>`).join("")}</div>`;
+    if(extra>0)h+=`<p class="note">${lang==="ga"?`Agus ${extra} gealach eile${extra>10?", an chuid is mó acu an-bheag":""}!`:`Plus ${extra} more ${extra===1?"moon":"moons"}${extra>10?", most of them really tiny":""}!`}</p>`;}
+  if(B[id].kind==="moon"&&id!=="moon")h+=`<button class="btn yellow backbtn" data-moon="${B[id].parent}">${t("backTo",{x:N(B[id].parent)})}</button>`;
+  if(b.size)h+=`<h3>${t("size")}</h3><div class="sizebox">${sizeSvg(id)}<p>${b.size}</p></div>`;
+  if(b.gravity)h+=`<h3>${t("weigh")}</h3><div class="calc"><div class="stepper"><button data-k="w" data-d="-1" aria-label="−">−</button><span><b id="wv">${weight}</b> ${t("kgEarth")}</span><button data-k="w" data-d="1" aria-label="+">+</button></div><div class="result" id="wr"></div></div>`;
+  if(b.yearDays)h+=`<h3>${t("old")}</h3><div class="calc"><div class="stepper"><button data-k="a" data-d="-1" aria-label="−">−</button><span>${t("ageA")} <b id="av">${age}</b> ${t("ageB")}</span><button data-k="a" data-d="1" aria-label="+">+</button></div><div class="result" id="ar"></div></div>`;
+  $("#cardBody").innerHTML=h;if(!silent)$("#cardBody").scrollTop=0;
+  updCalc();card.classList.add("open");markSel();tipFirst=false;
+  if(talk&&!silent)readCard();
+}
+function closeCard(){card.classList.remove("open");cur=null;markSel();hush();}
+function readCard(){if(!cur)return;const b=info(cur);speak(`${b.name}. ${b.nick}. `+b.facts.map(x=>x[1]).join(" "));}
+function step(dir){const L=navList(cur);const i=L.indexOf(cur);const nx=L[(i+dir+L.length)%L.length];voice(nx);openCard(nx);}
+function sizeSvg(id){
+  const other=B[id].cmp||(B[id].kind==="moon"&&id!=="moon"?"moon":"earth");const w=B[id].width/B[other].width;
+  const M=id==="saturn"?36:id==="haumea"?34:46;let R,o;if(w>=1){R=M;o=M/w;}else{o=M;R=M*w;}
+  const cy=58,ox=55,px=id==="saturn"||id==="haumea"?185:175;
+  const draw=(k,r,x)=>`<g transform="translate(${x} ${cy})">${r<5?`<circle r="${f(Math.max(r,1.3))}" fill="url(#g-${k})"/>`:art(k,r)}</g>`;
+  const nm=k=>k==="moon"&&id!=="earth"?t("ourMoon"):label(k);
+  return `<svg viewBox="0 0 280 135" aria-hidden="true">${draw(other,o,ox)}${draw(id,R,px)}<text x="${ox}" y="128" text-anchor="middle" font-size="15" font-weight="600" fill="#1d1b3a">${nm(other)}</text><text x="${px}" y="128" text-anchor="middle" font-size="15" font-weight="600" fill="#1d1b3a">${label(id)}</text></svg>`;
+}
+function fmtKg(v){return v>=10?Math.round(v):v>=1?v.toFixed(1):v>=.01?v.toFixed(2):(lang==="ga"?"níos lú ná 0.01":"less than 0.01");}
+function updCalc(){
+  if(!cur)return;const b=B[cur],ga=lang==="ga";const wv=$("#wv");
+  if(wv){wv.textContent=weight;
+    const vs=fmtKg(weight*b.gravity);let msg;
+    if(cur==="sun")msg=ga?`Tá sí i bhfad róthe le seasamh uirthi, ach dá bhféadfá, déarfadh an meá<big>${vs} kg</big>Bheifeá brúite cothrom!`:`It's far too hot to stand on, but if you could, the scales would say<big>${vs} kg</big>You'd be squashed flat!`;
+    else if(cur==="earth")msg=ga?`Ar an Domhan, deir an meá<big>${vs} kg</big>Sin an baile!`:`On Earth the scales say<big>${vs} kg</big>That's home!`;
+    else{msg=(b.gas?(ga?"Níl talamh ar bith le seasamh air, ach ag barr na scamall déarfadh an meá":"There's no ground to stand on, but at the cloud tops the scales would say"):(ga?"Dá mbeifeá ansin, déarfadh an meá":`On ${b.short} the scales would say`))+`<big>${vs} kg</big>`;
+      msg+=b.gravity<.01?(ga?"Chomh héadrom sin go bhféadfadh léim mhór amháin tú a chur ag snámh amach sa spás!":"So light that one big jump could send you floating off into space!")
+        :b.gravity<.5?(ga?"Preab! D'fhéadfá léim an-ard a dhéanamh!":"Boing! You could jump super high!")
+        :b.gravity>1.3?(ga?"Úf! Bheadh do chosa an-trom ar fad.":"Phew! Your legs would feel really heavy.")
+        :(ga?"Níl sé mórán difriúil ón mbaile!":"Not much different from home!");}
+    $("#wr").innerHTML=msg+`<div class="small">${ga?"Fanann tú ar an méid céanna. Is é tarraingt na himtharraingthe a athraíonn.":"You stay the same size. It's the pull of gravity that changes."}</div>`;}
+  const av=$("#av");if(!av)return;av.textContent=age;
+  const yd=b.yearDays,ap=age*365.25/yd,apS=ap>=10?Math.round(ap):ap.toFixed(1);let m;
+  if(cur==="earth")m=ga?`Sin tusa! <big>${age}</big>Turas amháin timpeall na Gréine do gach breithlá.`:`That's you! <big>${age}</big>One trip round the Sun for every birthday.`;
+  else if(ap>=1)m=(ga?`Do aois ansin:<big>${apS}</big>`:`On ${b.short} you'd be<big>${apS} years old</big>`)+(yd<365?(ga?`Bheadh breithlá agat gach ${Math.round(yd/30.4)} mí!`:`You'd have a birthday every ${Math.round(yd/30.4)} months!`):(ga?"Níos lú breithlaethanta, mar go bhfuil bliain ansin an-fhada.":`Fewer birthdays, because a ${b.short} year is so long.`));
+  else m=ga?`Ní bheifeá fiú <big>1 fós!</big>Bheadh do chéad bhreithlá ansin nuair a bheifeá thart ar ${Math.round(yd/365.25)} i mblianta an Domhain.`:`You wouldn't even be <big>1 yet!</big>Your first ${b.short} birthday comes when you're about ${Math.round(yd/365.25)} in Earth years.`;
+  $("#ar").innerHTML=m;
+}
+$("#cardTop").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.classList.contains("x"))closeCard();else if(b.classList.contains("prev"))step(-1);else if(b.classList.contains("next"))step(1);else if(b.classList.contains("read"))readCard();});
+$("#cardBody").addEventListener("click",e=>{
+  const mc=e.target.closest("[data-moon]");if(mc){voice(mc.dataset.moon);openCard(mc.dataset.moon);return;}
+  const b=e.target.closest("button[data-k]");if(!b)return;const d=+b.dataset.d;
+  if(b.dataset.k==="w")weight=Math.max(5,Math.min(150,weight+d));else age=Math.max(1,Math.min(100,age+d));tone([500+d*60],.05,"triangle");updCalc();});
+
+/* ================= TAPS ================= */
+function tap(id){
+  if(quiz.on){answer(id);return;}
+  if(rocket.on&&rocket.id===id){finishRocket();return;}
+  if(!lineup&&rocketsOn&&id!=="earth"&&(id==="belt"||id==="sun"||pos[id])&&isVisible(id)){closeCard();launch(id);}
+  else{voice(id);openCard(id);}
+}
+svg.addEventListener("click",e=>{const g=e.target.closest(".body");if(g){lastXY=[e.clientX,e.clientY];tap(g.dataset.id);}});
+
+/* ================= QUIZ ================= */
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function qText(i){return lang==="ga"?QUIZ_GA[i]:QUIZ[i][0];}
+function startQuiz(){
+  if(lineup)exitLineup();closeCard();cancelRocket();const used=new Set(),list=[];
+  for(const i of shuffle(QUIZ.map((q,i)=>i).filter(i=>isVisible(QUIZ[i][1])))){const w=QUIZ[i][1];if(!used.has(w)){used.add(w);list.push(i);}if(list.length===8)break;}
+  Object.assign(quiz,{on:true,list,i:0,stars:0,tries:0,locked:false});
+  $("#quizbar").classList.add("show");$("#bQuiz").classList.add("on");ask();
+}
+function ask(keep){
+  if(!keep){quiz.tries=0;quiz.locked=false;svg.querySelectorAll(".hint").forEach(n=>n.classList.remove("hint"));}
+  $("#qmeta").textContent=`${t("q",{i:quiz.i+1,n:quiz.list.length})}   ·   ⭐ ${quiz.stars}`;
+  $("#qtext").textContent=qText(quiz.list[quiz.i])+"!";
+  if(!keep){$("#qfb").textContent=t("qhint");$("#qfb").className="qfb";}
+  if(talk&&!keep)speak(qText(quiz.list[quiz.i]));
+}
+function answer(id){
+  if(quiz.locked)return;const want=QUIZ[quiz.list[quiz.i]][1],fb=$("#qfb");
+  if(id===want){
+    quiz.locked=true;if(quiz.tries===0)quiz.stars++;
+    fb.textContent=(quiz.tries===0?t("yes"):t("got"))+t("thats",{x:SH(id)});fb.className="qfb good";
+    $("#qmeta").textContent=`${t("q",{i:quiz.i+1,n:quiz.list.length})}   ·   ⭐ ${quiz.stars}`;
+    tone([523,659,784,1047],.09);confetti(lastXY[0],lastXY[1],22);if(talk)speak(fb.textContent);
+    setTimeout(()=>{if(!quiz.on)return;quiz.i++;quiz.i<quiz.list.length?ask():endQuiz();},1700);
+  }else{
+    quiz.tries++;tone([240,190],.12,"triangle");
+    const n=nodes[id];if(n){n.classList.remove("shake");void n.getBBox();n.classList.add("shake");setTimeout(()=>n.classList.remove("shake"),520);}
+    fb.textContent=quiz.tries>=2?t("glow",{x:SH(id)}):t("oops",{x:SH(id)});fb.className="qfb bad";
+    if(quiz.tries>=2&&nodes[want])nodes[want].classList.add("hint");
+    if(talk)speak(fb.textContent);
+  }
+}
+function endQuiz(){
+  stopQuiz();const s=quiz.stars,n=quiz.list.length;
+  $("#endTitle").textContent=s===n?t("end1"):s>=n/2?t("end2"):t("end3");
+  $("#endStars").textContent="⭐".repeat(s)+"☆".repeat(n-s);
+  $("#endText").textContent=t("endT",{s,n})+(s<n?t("endMore"):"");
+  $("#mEnd").classList.add("show");tone([523,659,784,659,784,1047],.12);if(talk)speak($("#endTitle").textContent+" "+$("#endText").textContent);
+}
+function stopQuiz(){quiz.on=false;$("#quizbar").classList.remove("show");$("#bQuiz").classList.remove("on");svg.querySelectorAll(".hint").forEach(n=>n.classList.remove("hint"));}
+$("#qHear").onclick=()=>{if(quiz.on)speak(qText(quiz.list[quiz.i]));};
+$("#qSkip").onclick=()=>{if(!quiz.on||quiz.locked)return;quiz.i++;quiz.i<quiz.list.length?ask():endQuiz();};
+$("#qStop").onclick=()=>{stopQuiz();hush();};
+$("#again").onclick=()=>{$("#mEnd").classList.remove("show");startQuiz();};
+function confetti(x,y,n){
+  const bits=["⭐","✨","🌟","💫","🎉"];
+  for(let i=0;i<n;i++){const s=document.createElement("span");s.className="confetti";s.textContent=bits[i%bits.length];const a=Math.random()*Math.PI*2,d=50+Math.random()*110;
+    s.style.cssText=`--x:${x-12}px;--y:${y-12}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;--r:${Math.random()*360}deg`;document.body.appendChild(s);setTimeout(()=>s.remove(),1400);}
+}
+
+/* ================= PASSPORT ================= */
+function updPassBtn(){const got=PASS.filter(x=>stamps[x]).length;const b=$("#bPass");b.querySelector(".lbl").textContent=`${t("pass")} ${got}/${PASS.length}`;b.setAttribute("aria-label",t("pass"));}
+let resetArm=false;
+function renderPass(){const got=PASS.filter(x=>stamps[x]).length;
+  $("#pTitle").textContent=t("passT");$("#pCount").textContent=t("passC",{a:got,b:PASS.length});$("#pFill").style.width=(got/PASS.length*100)+"%";
+  $("#pHint").textContent=got===PASS.length?t("allDone"):t("passH");
+  $("#pGrid").innerHTML=PASS.map(id=>{const g=!!stamps[id];return `<button class="stamp ${g?"got":"no"}" data-id="${id}"><svg viewBox="-24 -24 48 48" aria-hidden="true">${art(id,miniR(id))}</svg><span class="sn">${label(id)}</span><span class="sd">${g?"✓ "+t("visited"):t("notYet")}</span></button>`;}).join("");
+  resetArm=false;$("#pReset").textContent=t("reset");$("#pClose").textContent=t("close");}
+$("#bPass").onclick=()=>{renderPass();$("#mPass").classList.add("show");tone([500,700],.07);};
+$("#pGrid").addEventListener("click",e=>{const s=e.target.closest(".stamp");if(!s)return;const id=s.dataset.id;$("#mPass").classList.remove("show");
+  if(lineup)exitLineup();if(quiz.on)stopQuiz();
+  const b=B[id];if(b.kind==="dwarf"&&!showDwarfs){showDwarfs=true;$("#bDwarfs").classList.add("on");build();}
+  if(b.kind==="moon"&&id!=="moon"&&!showMoons){if(b.parent==="pluto"&&!showDwarfs){showDwarfs=true;$("#bDwarfs").classList.add("on");}showMoons=true;$("#bMoons").classList.add("on");build();}
+  tap(id);});
+$("#pReset").onclick=()=>{if(!resetArm){resetArm=true;$("#pReset").textContent=t("sure");return;}stamps={};saveStamps();updPassBtn();renderPass();buildStrip();};
+
+/* ================= LANGUAGE & BUTTONS ================= */
+function setLbl(sel,key,txt){const b=$(sel),l=b.querySelector(".lbl");const s=txt!==undefined?txt:t(key);if(l)l.textContent=s;else b.textContent=s;b.setAttribute("aria-label",s.replace(/<[^>]+>/g,""));}
+function showSpeed(){const s=speeds[speedI];$("#bSpeed .em").textContent=s[1];setLbl("#bSpeed",s[2]);}
+function applyLang(){
+  document.documentElement.lang=lang==="ga"?"ga":"en-GB";
+  $("#title").innerHTML=t("title");document.title=lang==="ga"?"Ár gCóras Gréine":"Our Solar System";
+  setLbl("#bPause",paused?"play":"pause");showSpeed();setLbl("#bMusic","music");setLbl("#bSound","sounds");setLbl("#bTalk","talk");setLbl("#bLang","lang");updPassBtn();setLbl("#bQuiz","quiz");
+  $("#capShow").textContent=t("show");["names","moons","dwarfs","night","rocket","line"].forEach((k,i)=>setLbl(["#bNames","#bMoons","#bDwarfs","#bNight","#bRocket","#bLine"][i],k));
+  setLbl("#luSun","luSun");setLbl("#luClose","luClose");setLbl("#bScale","scale");setLbl("#luBack","back");
+  $("#qHear").textContent=t("hear");$("#qSkip").textContent=t("skip");$("#qStop").textContent=t("stop");$("#again").textContent=t("again");$("#explore").textContent=t("explore");
+  $("#scaleBox").innerHTML=t("scaleHTML");
+  svg.setAttribute("aria-label",t("tipStart"));
+  if(tipFirst)showTip(t("tipStart"));
+  updTalkBtn();
+  build();
+  if(cur)openCard(cur,true);
+  if(quiz.on)ask(true);
+  if($("#mPass").classList.contains("show"))renderPass();
+}
+$("#bLang").onclick=()=>{lang=lang==="ga"?"en":"ga";try{localStorage.setItem("ss_lang",lang);}catch(e){}hush();applyLang();tone([523,784],.08);
+  if(lang==="ga"&&hasSpeech&&!pickVoice())showTip(t("noVoice"),4000);};
+$("#bPause").onclick=e=>{paused=!paused;$("#bPause .em").textContent=paused?"▶️":"⏸️";setLbl("#bPause",paused?"play":"pause");e.currentTarget.classList.toggle("on",paused);tone([400],.06);};
+$("#bSpeed").onclick=()=>{speedI=(speedI+1)%speeds.length;showSpeed();tone([300+speedI*200],.06);};
+$("#bMusic").onclick=e=>{if(music.on)musicStop();else musicStart();e.currentTarget.classList.toggle("on",music.on);};
+$("#bNames").onclick=e=>{const on=!svg.classList.toggle("hidelabels");e.currentTarget.classList.toggle("on",on);tone([600],.05);};
+$("#bMoons").onclick=e=>{showMoons=!showMoons;e.currentTarget.classList.toggle("on",showMoons);cancelRocket();build();tone(showMoons?[500,750]:[750,500],.07);showTip(t(showMoons?"moonsOn":"moonsOff"),2200);};
+$("#bDwarfs").onclick=e=>{showDwarfs=!showDwarfs;e.currentTarget.classList.toggle("on",showDwarfs);if(cur&&!isVisible(cur))closeCard();cancelRocket();if(quiz.on)stopQuiz();build();tone(showDwarfs?[500,750]:[750,500],.07);showTip(t(showDwarfs?"dwOn":"dwOff"),2200);};
+$("#bNight").onclick=e=>{nightOn=!nightOn;e.currentTarget.classList.toggle("on",nightOn);build();tone([600],.05);showTip(t(nightOn?"nightOn":"nightOff"),2600);};
+$("#bRocket").onclick=e=>{rocketsOn=!rocketsOn;e.currentTarget.classList.toggle("on",rocketsOn);if(!rocketsOn)cancelRocket();tone([600],.05);showTip(t(rocketsOn?"rkOn":"rkOff"),2200);};
+$("#bLine").onclick=()=>enterLineup(1);
+$("#luSun").onclick=()=>{lineup=1;buildLineup();tone([500],.05);};
+$("#luClose").onclick=()=>{lineup=2;buildLineup();tone([700],.05);};
+$("#luBack").onclick=()=>exitLineup();
+$("#bSound").onclick=e=>{sound=!sound;$("#bSound .em").textContent=sound?"🔔":"🔕";e.currentTarget.classList.toggle("on",sound);tone([660],.06);};
+$("#bTalk").onclick=e=>{if(!canSpeak()){showTip(t("noVoice"),3500);return;}talk=!talk;e.currentTarget.classList.toggle("on",talk);if(talk)speak(quiz.on?qText(quiz.list[quiz.i]):t("talkHi"));else hush();};
+$("#bScale").onclick=()=>{$("#mScale").classList.add("show");tone([500,700],.07);};
+$("#bQuiz").onclick=()=>{quiz.on?(stopQuiz(),hush()):startQuiz();};
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m||e.target.hasAttribute("data-close"))m.classList.remove("show");}));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){document.querySelectorAll(".modal.show").forEach(m=>m.classList.remove("show"));if(cur)closeCard();}
+  else if(cur&&e.key==="ArrowRight")step(1);else if(cur&&e.key==="ArrowLeft")step(-1);});
+
+/* ================= START ================= */
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{sizeStars();build();},120);});
+sizeStars();applyLang();requestAnimationFrame(tick);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(build);
+})();
+</script>
+</body>
+</html>
